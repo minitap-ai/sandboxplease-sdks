@@ -1,0 +1,609 @@
+__all__ = ['APIConnectionError', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteCandidate', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'VercelOptions']
+class AsyncFiles()
+def AsyncFiles.__init__(self, http: _AsyncHttp, sandbox_id: str) -> None
+async def AsyncFiles.list(self, path: str) -> list[FileEntry]
+async def AsyncFiles.read(self, path: str) -> str
+async def AsyncFiles.read_bytes(self, path: str) -> bytes
+async def AsyncFiles.write(self, path: str, content: str | bytes) -> None
+class AsyncPorts()
+def AsyncPorts.__init__(self, http: _AsyncHttp, sandbox_id: str) -> None
+async def AsyncPorts.url(self, port: int) -> str
+class AsyncSandbox()
+async def AsyncSandbox.__aenter__(self) -> AsyncSandbox
+async def AsyncSandbox.__aexit__(self, *_: object) -> None
+def AsyncSandbox.__init__(self, http: _AsyncHttp, info: SandboxInfo) -> None
+AsyncSandbox.cold_start_ms: int
+AsyncSandbox.cost: float
+AsyncSandbox.device_price_per_minute: float
+AsyncSandbox.devices: list[Device]
+AsyncSandbox.end_reason: str | None
+async def AsyncSandbox.exec(self, cmd: str, *, cwd: str | None = None, env: dict[str, str] | None = None, timeout: int | None = None, exec_options: AnyExecOptions | None = None, check: bool = False, on_stdout: OutputCallback | None = None, on_stderr: OutputCallback | None = None) -> ExecResult
+AsyncSandbox.expires_at: str
+AsyncSandbox.fallback: Fallback | None
+AsyncSandbox.files
+AsyncSandbox.from_snapshot: str | None
+AsyncSandbox.gpu: Gpu | None
+AsyncSandbox.id: str
+AsyncSandbox.idle_timeout: int | None
+AsyncSandbox.info
+async def AsyncSandbox.kill(self) -> None
+AsyncSandbox.network: NetworkPolicy
+async def AsyncSandbox.pause(self) -> None
+AsyncSandbox.ports
+AsyncSandbox.price_per_hour: float
+AsyncSandbox.provider: str
+AsyncSandbox.provider_metadata: dict[str, Any]
+AsyncSandbox.provider_sandbox_id: str
+AsyncSandbox.region: Region | None
+async def AsyncSandbox.resume(self) -> None
+AsyncSandbox.size: SandboxSize
+async def AsyncSandbox.snapshot(self) -> Snapshot
+AsyncSandbox.status: str
+class AsyncSandboxPlease()
+async def AsyncSandboxPlease.__aenter__(self) -> AsyncSandboxPlease
+async def AsyncSandboxPlease.__aexit__(self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None) -> None
+def AsyncSandboxPlease.__init__(self, api_key: str | None = None, *, base_url: str | None = None, timeout: float = 60.0, max_retries: int = 2) -> None
+async def AsyncSandboxPlease.base_image(self) -> BaseImage
+async def AsyncSandboxPlease.catalog(self) -> Catalog
+async def AsyncSandboxPlease.close(self) -> None
+async def AsyncSandboxPlease.key(self) -> KeyInfo
+async def AsyncSandboxPlease.quote(self, sandbox: str = 'auto', *, size: str | CustomSize | None = None, provider: ProviderPreferences | None = None, timeout: int | None = None, idle_timeout: int | None = None, template: str | None = None, provider_options: AnyProviderOptions | None = None, devices: list[DeviceRequest] | None = None, gpu: GpuRequest | None = None, network: NetworkPolicy | None = None, duration: int | None = None) -> Quote
+AsyncSandboxPlease.sandboxes
+AsyncSandboxPlease.snapshots
+class AsyncSandboxes()
+def AsyncSandboxes.__init__(self, http: _AsyncHttp) -> None
+async def AsyncSandboxes.create(self, sandbox: str = 'auto', *, size: str | CustomSize | None = None, provider: ProviderPreferences | None = None, timeout: int | None = None, idle_timeout: int | None = None, template: str | None = None, env: dict[str, str] | None = None, provider_options: AnyProviderOptions | None = None, devices: list[DeviceRequest] | None = None, gpu: GpuRequest | None = None, network: NetworkPolicy | None = None, from_snapshot: str | None = None, count: int | None = None) -> AsyncSandbox | list[AsyncSandbox]
+async def AsyncSandboxes.get(self, sandbox_id: str) -> AsyncSandbox
+async def AsyncSandboxes.kill_all(self, *, provider: str | None = None, key: str | None = None, older_than_hours: int | None = None) -> KillAllResult
+async def AsyncSandboxes.list(self) -> list[AsyncSandbox]
+class AsyncSnapshots()
+def AsyncSnapshots.__init__(self, http: _AsyncHttp) -> None
+async def AsyncSnapshots.delete(self, snapshot_id: str) -> Snapshot
+async def AsyncSnapshots.get(self, snapshot_id: str) -> Snapshot
+async def AsyncSnapshots.list(self) -> list[Snapshot]
+class CapabilityFact(TypedDict)
+CapabilityFact.checked_at: str
+CapabilityFact.note: str
+CapabilityFact.source: str
+CapabilityFact.value: object
+CapabilityFact.verified: Literal['live', 'docs', 'provider']
+CapabilityGroup = Literal['lifecycle', 'compute', 'images', 'data', 'network', 'interaction', 'trust', 'limits', 'ops', 'pricing']
+CapabilityId = Literal['pause', 'pause_keeps_memory', 'fork', 'snapshot', 'checkpoint', 'max_lifetime_s', 'idle_auto_stop', 'persistent_volumes', 'extend_timeout', 'vcpu', 'memory_gb', 'disk_gb', 'gpu', 'gpu_count', 'gpu_vram_gb', 'arch', 'os', 'root', 'docker', 'nested_virtualization', 'custom_image', 'templates', 'base_image', 'languages', 'volume_max_gb', 'secret_store', 'max_upload_mb', 'git_helpers', 'internet', 'egress_deny_all', 'egress_allowlist', 'ports', 'inbound_auth', 'static_ip', 'private_networking', 'ipv6', 'custom_domains', 'streaming_exec', 'pty', 'background_processes', 'file_watch', 'ssh', 'desktop', 'browser', 'code_interpreter', 'mobile_devices', 'isolation', 'regions', 'locations', 'eu_data_residency', 'soc2', 'iso27001', 'hipaa', 'dpa', 'data_retention_days', 'self_hosted', 'concurrency', 'create_rate', 'max_exec_timeout_s', 'metrics', 'logs', 'webhooks', 'log_streaming', 'uptime_sla', 'support', 'billing_granularity', 'billing_minimum_s', 'storage_price', 'egress_price', 'spot', 'free_tier']
+class CapabilityRequirements(TypedDict)
+CapabilityRequirements.arch: Literal['x86_64', 'arm64', 'any', True]
+CapabilityRequirements.background_processes: Literal[True]
+CapabilityRequirements.base_image: Literal[True]
+CapabilityRequirements.billing_granularity: Literal['second', 'minute', 'hour']
+CapabilityRequirements.billing_minimum_s: float
+CapabilityRequirements.browser: Literal[True]
+CapabilityRequirements.checkpoint: Literal[True]
+CapabilityRequirements.code_interpreter: Literal[True]
+CapabilityRequirements.concurrency: float
+CapabilityRequirements.create_rate: float
+CapabilityRequirements.custom_domains: Literal[True]
+CapabilityRequirements.custom_image: Literal[True]
+CapabilityRequirements.data_retention_days: float
+CapabilityRequirements.desktop: Literal[True]
+CapabilityRequirements.disk_gb: float
+CapabilityRequirements.docker: Literal[True]
+CapabilityRequirements.dpa: Literal[True]
+CapabilityRequirements.egress_allowlist: Literal[True]
+CapabilityRequirements.egress_deny_all: Literal[True]
+CapabilityRequirements.egress_price: float
+CapabilityRequirements.eu_data_residency: Literal[True]
+CapabilityRequirements.extend_timeout: Literal[True]
+CapabilityRequirements.file_watch: Literal[True]
+CapabilityRequirements.fork: Literal[True]
+CapabilityRequirements.free_tier: Literal[True]
+CapabilityRequirements.git_helpers: Literal[True]
+CapabilityRequirements.gpu: Literal['T4', 'L4', 'A10G', 'L40S', 'A100', 'H100', 'H200', 'B200', 'B300', 'MI355X', 'RTX 4000 SFF Ada', 'RTX A6000', 'RTX 4090', 'RTX 5090', 'RTX PRO 6000', 'any', True]
+CapabilityRequirements.gpu_count: float
+CapabilityRequirements.gpu_vram_gb: float
+CapabilityRequirements.hipaa: Literal[True]
+CapabilityRequirements.idle_auto_stop: Literal[True]
+CapabilityRequirements.inbound_auth: Literal[True]
+CapabilityRequirements.internet: Literal['open', 'developer', 'registries', 'none', True]
+CapabilityRequirements.ipv6: Literal[True]
+CapabilityRequirements.iso27001: Literal[True]
+CapabilityRequirements.isolation: Literal['microvm', 'gvisor', 'container']
+CapabilityRequirements.languages: Literal['python', 'node', 'bun', 'deno', 'go', 'rust', 'java', 'ruby', 'php', 'any', True]
+CapabilityRequirements.locations: str | Literal[True]
+CapabilityRequirements.log_streaming: Literal[True]
+CapabilityRequirements.logs: Literal[True]
+CapabilityRequirements.max_exec_timeout_s: float
+CapabilityRequirements.max_lifetime_s: float
+CapabilityRequirements.max_upload_mb: float
+CapabilityRequirements.memory_gb: float
+CapabilityRequirements.metrics: Literal[True]
+CapabilityRequirements.mobile_devices: Literal[True]
+CapabilityRequirements.nested_virtualization: Literal[True]
+CapabilityRequirements.os: Literal['linux', 'macos', 'windows', 'any', True]
+CapabilityRequirements.pause: Literal[True]
+CapabilityRequirements.pause_keeps_memory: Literal[True]
+CapabilityRequirements.persistent_volumes: Literal[True]
+CapabilityRequirements.ports: Literal[True]
+CapabilityRequirements.private_networking: Literal[True]
+CapabilityRequirements.pty: Literal[True]
+CapabilityRequirements.regions: Literal['eu', 'us', 'any', True]
+CapabilityRequirements.registries: Literal[True]
+CapabilityRequirements.root: Literal[True]
+CapabilityRequirements.secret_store: Literal[True]
+CapabilityRequirements.self_hosted: Literal[True]
+CapabilityRequirements.snapshot: Literal[True]
+CapabilityRequirements.snapshots: Literal[True]
+CapabilityRequirements.soc2: Literal[True]
+CapabilityRequirements.spot: Literal[True]
+CapabilityRequirements.ssh: Literal[True]
+CapabilityRequirements.static_ip: Literal[True]
+CapabilityRequirements.storage_price: float
+CapabilityRequirements.streaming_exec: Literal[True]
+CapabilityRequirements.support: Literal['community', 'email', 'chat', 'dedicated', 'any', True]
+CapabilityRequirements.templates: Literal[True]
+CapabilityRequirements.uptime_sla: float
+CapabilityRequirements.vcpu: float
+CapabilityRequirements.volume_max_gb: float
+CapabilityRequirements.webhooks: Literal[True]
+class CapabilityValues(TypedDict)
+CapabilityValues.arch: list[Literal['x86_64', 'arm64']]
+CapabilityValues.background_processes: bool
+CapabilityValues.base_image: bool
+CapabilityValues.billing_granularity: Literal['second', 'minute', 'hour']
+CapabilityValues.billing_minimum_s: float
+CapabilityValues.browser: bool
+CapabilityValues.checkpoint: bool
+CapabilityValues.code_interpreter: bool
+CapabilityValues.concurrency: float
+CapabilityValues.create_rate: float
+CapabilityValues.custom_domains: bool
+CapabilityValues.custom_image: bool
+CapabilityValues.data_retention_days: float
+CapabilityValues.desktop: bool
+CapabilityValues.disk_gb: float
+CapabilityValues.docker: bool
+CapabilityValues.dpa: bool
+CapabilityValues.egress_allowlist: bool
+CapabilityValues.egress_deny_all: bool
+CapabilityValues.egress_price: float
+CapabilityValues.eu_data_residency: bool
+CapabilityValues.extend_timeout: bool
+CapabilityValues.file_watch: bool
+CapabilityValues.fork: bool
+CapabilityValues.free_tier: bool
+CapabilityValues.git_helpers: bool
+CapabilityValues.gpu: list[Literal['T4', 'L4', 'A10G', 'L40S', 'A100', 'H100', 'H200', 'B200', 'B300', 'MI355X', 'RTX 4000 SFF Ada', 'RTX A6000', 'RTX 4090', 'RTX 5090', 'RTX PRO 6000']]
+CapabilityValues.gpu_count: float
+CapabilityValues.gpu_vram_gb: float
+CapabilityValues.hipaa: bool
+CapabilityValues.idle_auto_stop: bool
+CapabilityValues.inbound_auth: bool
+CapabilityValues.internet: Literal['open', 'developer', 'registries', 'none']
+CapabilityValues.ipv6: bool
+CapabilityValues.iso27001: bool
+CapabilityValues.isolation: Literal['microvm', 'gvisor', 'container']
+CapabilityValues.languages: list[Literal['python', 'node', 'bun', 'deno', 'go', 'rust', 'java', 'ruby', 'php']]
+CapabilityValues.locations: list[str]
+CapabilityValues.log_streaming: bool
+CapabilityValues.logs: bool
+CapabilityValues.max_exec_timeout_s: float
+CapabilityValues.max_lifetime_s: float
+CapabilityValues.max_upload_mb: float
+CapabilityValues.memory_gb: float
+CapabilityValues.metrics: bool
+CapabilityValues.mobile_devices: bool
+CapabilityValues.nested_virtualization: bool
+CapabilityValues.os: list[Literal['linux', 'macos', 'windows']]
+CapabilityValues.pause: bool
+CapabilityValues.pause_keeps_memory: bool
+CapabilityValues.persistent_volumes: bool
+CapabilityValues.ports: bool
+CapabilityValues.private_networking: bool
+CapabilityValues.pty: bool
+CapabilityValues.regions: list[Literal['eu', 'us']]
+CapabilityValues.root: bool
+CapabilityValues.secret_store: bool
+CapabilityValues.self_hosted: bool
+CapabilityValues.snapshot: bool
+CapabilityValues.soc2: bool
+CapabilityValues.spot: bool
+CapabilityValues.ssh: bool
+CapabilityValues.static_ip: bool
+CapabilityValues.storage_price: float
+CapabilityValues.streaming_exec: bool
+CapabilityValues.support: list[Literal['community', 'email', 'chat', 'dedicated']]
+CapabilityValues.templates: bool
+CapabilityValues.uptime_sla: float
+CapabilityValues.vcpu: float
+CapabilityValues.volume_max_gb: float
+CapabilityValues.webhooks: bool
+class CatalogCapabilities(TypedDict)
+CatalogCapabilities.arch: CapabilityFact
+CatalogCapabilities.background_processes: CapabilityFact
+CatalogCapabilities.base_image: CapabilityFact
+CatalogCapabilities.billing_granularity: CapabilityFact
+CatalogCapabilities.billing_minimum_s: CapabilityFact
+CatalogCapabilities.browser: CapabilityFact
+CatalogCapabilities.checkpoint: CapabilityFact
+CatalogCapabilities.code_interpreter: CapabilityFact
+CatalogCapabilities.concurrency: CapabilityFact
+CatalogCapabilities.create_rate: CapabilityFact
+CatalogCapabilities.custom_domains: CapabilityFact
+CatalogCapabilities.custom_image: CapabilityFact
+CatalogCapabilities.data_retention_days: CapabilityFact
+CatalogCapabilities.desktop: CapabilityFact
+CatalogCapabilities.disk_gb: CapabilityFact
+CatalogCapabilities.docker: CapabilityFact
+CatalogCapabilities.dpa: CapabilityFact
+CatalogCapabilities.egress_allowlist: CapabilityFact
+CatalogCapabilities.egress_deny_all: CapabilityFact
+CatalogCapabilities.egress_price: CapabilityFact
+CatalogCapabilities.eu_data_residency: CapabilityFact
+CatalogCapabilities.extend_timeout: CapabilityFact
+CatalogCapabilities.file_watch: CapabilityFact
+CatalogCapabilities.fork: CapabilityFact
+CatalogCapabilities.free_tier: CapabilityFact
+CatalogCapabilities.git_helpers: CapabilityFact
+CatalogCapabilities.gpu: CapabilityFact
+CatalogCapabilities.gpu_count: CapabilityFact
+CatalogCapabilities.gpu_vram_gb: CapabilityFact
+CatalogCapabilities.hipaa: CapabilityFact
+CatalogCapabilities.idle_auto_stop: CapabilityFact
+CatalogCapabilities.inbound_auth: CapabilityFact
+CatalogCapabilities.internet: CapabilityFact
+CatalogCapabilities.ipv6: CapabilityFact
+CatalogCapabilities.iso27001: CapabilityFact
+CatalogCapabilities.isolation: CapabilityFact
+CatalogCapabilities.languages: CapabilityFact
+CatalogCapabilities.locations: CapabilityFact
+CatalogCapabilities.log_streaming: CapabilityFact
+CatalogCapabilities.logs: CapabilityFact
+CatalogCapabilities.max_exec_timeout_s: CapabilityFact
+CatalogCapabilities.max_lifetime_s: CapabilityFact
+CatalogCapabilities.max_upload_mb: CapabilityFact
+CatalogCapabilities.memory_gb: CapabilityFact
+CatalogCapabilities.metrics: CapabilityFact
+CatalogCapabilities.mobile_devices: CapabilityFact
+CatalogCapabilities.nested_virtualization: CapabilityFact
+CatalogCapabilities.os: CapabilityFact
+CatalogCapabilities.pause: CapabilityFact
+CatalogCapabilities.pause_keeps_memory: CapabilityFact
+CatalogCapabilities.persistent_volumes: CapabilityFact
+CatalogCapabilities.ports: CapabilityFact
+CatalogCapabilities.private_networking: CapabilityFact
+CatalogCapabilities.pty: CapabilityFact
+CatalogCapabilities.regions: CapabilityFact
+CatalogCapabilities.root: CapabilityFact
+CatalogCapabilities.secret_store: CapabilityFact
+CatalogCapabilities.self_hosted: CapabilityFact
+CatalogCapabilities.snapshot: CapabilityFact
+CatalogCapabilities.soc2: CapabilityFact
+CatalogCapabilities.spot: CapabilityFact
+CatalogCapabilities.ssh: CapabilityFact
+CatalogCapabilities.static_ip: CapabilityFact
+CatalogCapabilities.storage_price: CapabilityFact
+CatalogCapabilities.streaming_exec: CapabilityFact
+CatalogCapabilities.support: CapabilityFact
+CatalogCapabilities.templates: CapabilityFact
+CatalogCapabilities.uptime_sla: CapabilityFact
+CatalogCapabilities.vcpu: CapabilityFact
+CatalogCapabilities.volume_max_gb: CapabilityFact
+CatalogCapabilities.webhooks: CapabilityFact
+RequireName = Literal['pause', 'pause_keeps_memory', 'fork', 'snapshot', 'checkpoint', 'idle_auto_stop', 'persistent_volumes', 'extend_timeout', 'gpu', 'arch', 'os', 'root', 'docker', 'nested_virtualization', 'custom_image', 'templates', 'base_image', 'languages', 'secret_store', 'git_helpers', 'egress_deny_all', 'egress_allowlist', 'ports', 'inbound_auth', 'static_ip', 'private_networking', 'ipv6', 'custom_domains', 'streaming_exec', 'pty', 'background_processes', 'file_watch', 'ssh', 'desktop', 'browser', 'code_interpreter', 'mobile_devices', 'regions', 'locations', 'eu_data_residency', 'soc2', 'iso27001', 'hipaa', 'dpa', 'self_hosted', 'metrics', 'logs', 'webhooks', 'log_streaming', 'support', 'spot', 'free_tier', 'snapshots', 'internet', 'registries']
+class Files()
+def Files.__init__(self, http: _Http, sandbox_id: str) -> None
+def Files.list(self, path: str) -> list[FileEntry]
+def Files.read(self, path: str) -> str
+def Files.read_bytes(self, path: str) -> bytes
+def Files.write(self, path: str, content: str | bytes) -> None
+class Ports()
+def Ports.__init__(self, http: _Http, sandbox_id: str) -> None
+def Ports.url(self, port: int) -> str
+class Sandbox()
+def Sandbox.__enter__(self) -> Sandbox
+def Sandbox.__exit__(self, *_: object) -> None
+def Sandbox.__init__(self, http: _Http, info: SandboxInfo) -> None
+Sandbox.cold_start_ms: int
+Sandbox.cost: float
+Sandbox.device_price_per_minute: float
+Sandbox.devices: list[Device]
+Sandbox.end_reason: str | None
+def Sandbox.exec(self, cmd: str, *, cwd: str | None = None, env: dict[str, str] | None = None, timeout: int | None = None, exec_options: AnyExecOptions | None = None, check: bool = False, on_stdout: OutputCallback | None = None, on_stderr: OutputCallback | None = None) -> ExecResult
+Sandbox.expires_at: str
+Sandbox.fallback: Fallback | None
+Sandbox.files
+Sandbox.from_snapshot: str | None
+Sandbox.gpu: Gpu | None
+Sandbox.id: str
+Sandbox.idle_timeout: int | None
+Sandbox.info
+def Sandbox.kill(self) -> None
+Sandbox.network: NetworkPolicy
+def Sandbox.pause(self) -> None
+Sandbox.ports
+Sandbox.price_per_hour: float
+Sandbox.provider: str
+Sandbox.provider_metadata: dict[str, Any]
+Sandbox.provider_sandbox_id: str
+Sandbox.region: Region | None
+def Sandbox.resume(self) -> None
+Sandbox.size: SandboxSize
+def Sandbox.snapshot(self) -> Snapshot
+Sandbox.status: str
+class SandboxPlease()
+def SandboxPlease.__enter__(self) -> SandboxPlease
+def SandboxPlease.__exit__(self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None) -> None
+def SandboxPlease.__init__(self, api_key: str | None = None, *, base_url: str | None = None, timeout: float = 60.0, max_retries: int = 2) -> None
+def SandboxPlease.base_image(self) -> BaseImage
+def SandboxPlease.catalog(self) -> Catalog
+def SandboxPlease.close(self) -> None
+def SandboxPlease.key(self) -> KeyInfo
+def SandboxPlease.quote(self, sandbox: str = 'auto', *, size: str | CustomSize | None = None, provider: ProviderPreferences | None = None, timeout: int | None = None, idle_timeout: int | None = None, template: str | None = None, provider_options: AnyProviderOptions | None = None, devices: list[DeviceRequest] | None = None, gpu: GpuRequest | None = None, network: NetworkPolicy | None = None, duration: int | None = None) -> Quote
+SandboxPlease.sandboxes
+SandboxPlease.snapshots
+class Sandboxes()
+def Sandboxes.__init__(self, http: _Http) -> None
+def Sandboxes.create(self, sandbox: str = 'auto', *, size: str | CustomSize | None = None, provider: ProviderPreferences | None = None, timeout: int | None = None, idle_timeout: int | None = None, template: str | None = None, env: dict[str, str] | None = None, provider_options: AnyProviderOptions | None = None, devices: list[DeviceRequest] | None = None, gpu: GpuRequest | None = None, network: NetworkPolicy | None = None, from_snapshot: str | None = None, count: int | None = None) -> Sandbox | list[Sandbox]
+def Sandboxes.get(self, sandbox_id: str) -> Sandbox
+def Sandboxes.kill_all(self, *, provider: str | None = None, key: str | None = None, older_than_hours: int | None = None) -> KillAllResult
+def Sandboxes.list(self) -> list[Sandbox]
+class Snapshots()
+def Snapshots.__init__(self, http: _Http) -> None
+def Snapshots.delete(self, snapshot_id: str) -> Snapshot
+def Snapshots.get(self, snapshot_id: str) -> Snapshot
+def Snapshots.list(self) -> list[Snapshot]
+class APIConnectionError(SandboxPleaseError)
+class AuthenticationError(SandboxPleaseError)
+class CommandError(SandboxPleaseError)
+def CommandError.__init__(self, cmd: str, exit_code: int, stdout: str, stderr: str) -> None
+CommandError.cmd
+CommandError.exit_code
+CommandError.stderr
+CommandError.stdout
+class DeviceLimitError(RateLimitError)
+DeviceLimitError.in_use: int | None
+DeviceLimitError.limit: int | None
+DeviceLimitError.requested: int | None
+class FeatureNotLiveError(SandboxPleaseError)
+FeatureNotLiveError.coming_soon: list[str]
+FeatureNotLiveError.feature: str | None
+class InsufficientCreditsError(SandboxPleaseError)
+InsufficientCreditsError.balance: float | None
+class InvalidRequestError(SandboxPleaseError)
+class KeyLimitError(InsufficientCreditsError)
+KeyLimitError.rule: str | None
+class KeyPolicyError(SandboxPleaseError)
+KeyPolicyError.rule: str | None
+class NoEligibleProviderError(SandboxPleaseError)
+NoEligibleProviderError.skipped: list[dict[str, str]]
+class NotFoundError(SandboxPleaseError)
+P = ParamSpec('P')
+class PermissionDeniedError(SandboxPleaseError)
+class ProviderError(SandboxPleaseError)
+ProviderError.attempts: list[dict[str, Any]]
+ProviderError.skipped: list[dict[str, str]]
+class RateLimitError(SandboxPleaseError)
+RateLimitError.rule: str | None
+class SandboxEndedError(SandboxPleaseError)
+class SandboxPausedError(SandboxPleaseError)
+class SandboxPleaseError(Exception)
+def SandboxPleaseError.__init__(self, status: int, code: str, message: str, *, hint: str | None = None, docs_url: str | None = None, request_id: str | None = None, details: Any = None) -> None
+SandboxPleaseError.code
+SandboxPleaseError.details
+SandboxPleaseError.docs_url
+SandboxPleaseError.hint
+SandboxPleaseError.message
+SandboxPleaseError.request_id
+SandboxPleaseError.status
+T = TypeVar('T')
+DEFAULT_BASE_URL = 'https://api.sandboxplease.com'
+class ExecCollector()
+def ExecCollector.__init__(self, on_stdout: OutputCallback | None, on_stderr: OutputCallback | None) -> None
+def ExecCollector.feed(self, line: str) -> None
+def ExecCollector.result(self, cmd: str, check: bool) -> ExecResult
+OutputCallback = Callable[[str], object]
+RETRYABLE_STATUS = frozenset({408, 429, 500, 502, 503, 504})
+USER_AGENT = f"sandboxplease-python/{version('sandboxplease')}"
+AnyExecOptions = ExecProviderOptions | dict[str, dict[str, Any]]
+AnyProviderOptions = ProviderOptions | dict[str, dict[str, Any]]
+class BaseImage(TypedDict)
+BaseImage.expected_verify_output: str
+BaseImage.image: str
+BaseImage.providers: list[BaseImageProvider]
+BaseImage.version: str
+class BaseImageProvider(TypedDict)
+BaseImageProvider.available: bool
+BaseImageProvider.bootstrap_s: float | None
+BaseImageProvider.id: str
+BaseImageProvider.name: str
+BaseImageProvider.verified_at: str | None
+BaseImageProvider.verify_output: str | None
+BaseImageProvider.via: str
+class BlaxelOptions(TypedDict)
+BlaxelOptions.metadata: dict[str, Any]
+BlaxelOptions.spec: dict[str, Any]
+BlaxelOptions.template: str
+Catalog = dict[str, Any]
+class CatalogDevice(TypedDict)
+CatalogDevice.availability: Literal['available', 'coming_soon']
+CatalogDevice.kind: DeviceKind
+CatalogDevice.label: str
+CatalogDevice.os: str
+CatalogDevice.price_per_minute: float | None
+class CodeSandboxOptions(TypedDict)
+CodeSandboxOptions.description: str
+CodeSandboxOptions.start: dict[str, Any]
+CodeSandboxOptions.template: str
+class CustomSize(TypedDict)
+CustomSize.cpu: float
+CustomSize.memory_gb: float
+class DaytonaOptions(TypedDict)
+DaytonaOptions.disk_mib: int
+DaytonaOptions.labels: dict[str, str]
+DaytonaOptions.lifecycle_policy: dict[str, Any]
+DaytonaOptions.network_policy: dict[str, Any]
+DaytonaOptions.region_id: str
+DaytonaOptions.template: str
+DaytonaOptions.volumes: list[dict[str, Any]]
+class Device(_DeviceRequired)
+Device.id: str
+Device.model: str
+Device.os_version: str
+DeviceKind = Literal['android_phone', 'android_tablet', 'ios_simulator', 'ipad', 'apple_watch', 'iphone_duo', 'android_physical', 'android_tv', 'iphone_physical']
+class DeviceRequest(_DeviceRequired)
+DeviceRequest.os_version: str
+class E2BOptions(TypedDict)
+E2BOptions.autoPause: bool
+E2BOptions.envVars: dict[str, str]
+E2BOptions.metadata: dict[str, str]
+E2BOptions.network: dict[str, Any]
+E2BOptions.template: str
+E2BOptions.volumeMounts: list[dict[str, str]]
+class ExecProviderOptions(TypedDict)
+ExecProviderOptions.vercel: VercelExecOptions
+class ExecResult()
+def ExecResult.__init__(self, stdout: str, stderr: str, exit_code: int) -> None
+ExecResult.exit_code: int
+ExecResult.stderr: str
+ExecResult.stdout: str
+Fallback = TypedDict('Fallback', {'from': str, 'reason': FallbackReason, 'message': str})
+FallbackReason = Literal['network_policy_unsupported', 'no_internet', 'unsupported_feature', 'region', 'size', 'base_image_unavailable', 'no_credentials', 'unpriced', 'byok_only', 'low_funds', 'unhealthy', 'key_policy', 'private_template', 'insufficient_balance', 'ignored', 'plan_limit', 'rate_limited', 'auth_refused', 'no_capacity', 'timeout', 'unreachable', 'provider_error', 'adapter_error', 'unavailable']
+Feature = Literal['pause', 'ports', 'fork', 'snapshot', 'custom_image', 'mobile_devices', 'internet', 'registries']
+class FileEntry(TypedDict)
+FileEntry.name: str
+FileEntry.path: str
+FileEntry.type: Literal['file', 'dir']
+class Gpu(TypedDict)
+Gpu.count: int
+Gpu.type: str
+Gpu.vram_gb: float
+class GpuRequest(TypedDict)
+GpuRequest.count: int
+GpuRequest.min_vram_gb: float
+GpuRequest.type: str
+class KeyInfo(TypedDict)
+KeyInfo.balance_usd: float
+KeyInfo.credit_limit_usd: float | None
+KeyInfo.limit_remaining_usd: float | None
+KeyInfo.limit_reset: str | None
+KeyInfo.name: str
+KeyInfo.usage_usd: float
+class KillAllResult(TypedDict)
+KillAllResult.killed: int
+KillAllResult.killed_ids: list[str]
+KillAllResult.pending: int
+KillAllResult.pending_ids: list[str]
+class ModalOptions(TypedDict)
+ModalOptions.blockNetwork: bool
+ModalOptions.encryptedPorts: list[int]
+ModalOptions.regions: list[str]
+ModalOptions.template: str
+ModalOptions.volumes: dict[str, str]
+ModalOptions.workdir: str
+class NetworkAllow(TypedDict)
+NetworkAllow.allow: list[str]
+NetworkPolicy = Union[Literal['allow-all', 'deny-all'], NetworkAllow]
+class NorthflankOptions(TypedDict)
+NorthflankOptions.deployment: dict[str, Any]
+NorthflankOptions.description: str
+NorthflankOptions.ports: list[dict[str, Any]]
+NorthflankOptions.tags: list[str]
+NorthflankOptions.template: str
+class ProviderOptions(TypedDict)
+ProviderOptions.blaxel: BlaxelOptions
+ProviderOptions.codesandbox: CodeSandboxOptions
+ProviderOptions.daytona: DaytonaOptions
+ProviderOptions.e2b: E2BOptions
+ProviderOptions.minisandbox: E2BOptions
+ProviderOptions.modal: ModalOptions
+ProviderOptions.northflank: NorthflankOptions
+ProviderOptions.sprites: SpritesOptions
+ProviderOptions.vercel: VercelOptions
+class ProviderPreferences(TypedDict)
+ProviderPreferences.allow_fallbacks: bool
+ProviderPreferences.ignore: list[str]
+ProviderPreferences.only: list[str]
+ProviderPreferences.order: list[str]
+ProviderPreferences.region: Region
+ProviderPreferences.require: list[RequireName] | CapabilityRequirements
+ProviderPreferences.sort: Literal['price', 'latency']
+class Quote(TypedDict)
+Quote.candidates: list[QuoteCandidate]
+Quote.limits: list[QuoteLimit]
+Quote.skipped: list[QuoteSkip]
+Quote.view: Literal['public', 'account']
+class QuoteBilledPer(TypedDict)
+QuoteBilledPer.boot: bool
+QuoteBilledPer.increment_s: int
+QuoteBilledPer.minimum_s: int
+class QuoteCandidate(TypedDict)
+QuoteCandidate.billed_per: QuoteBilledPer
+QuoteCandidate.billing: Literal['credits', 'byok']
+QuoteCandidate.cold_start_p50_ms: int | None
+QuoteCandidate.estimate: QuoteEstimate | None
+QuoteCandidate.gpu: QuoteGpu | None
+QuoteCandidate.lifetime_s: int
+QuoteCandidate.name: str
+QuoteCandidate.price_per_hour: QuotePrice
+QuoteCandidate.provider: str
+QuoteCandidate.region: Region | None
+QuoteCandidate.sandbox: str
+QuoteCandidate.size: QuoteSize
+QuoteCandidate.unmetered_charges: list[str]
+class QuoteEstimate(TypedDict)
+QuoteEstimate.cost: float
+QuoteEstimate.duration_s: int
+class QuoteGpu(TypedDict)
+QuoteGpu.count: int
+QuoteGpu.type: str
+QuoteGpu.vram_gb: float
+class QuoteLimit(TypedDict)
+QuoteLimit.code: str | None
+QuoteLimit.lift: str
+QuoteLimit.limit: str
+QuoteLimit.message: str
+QuoteLimit.refuses: bool
+class QuotePrice(TypedDict)
+QuotePrice.compute: float
+QuotePrice.devices: float
+QuotePrice.gpu: float
+QuotePrice.total: float
+class QuoteSize(TypedDict)
+QuoteSize.cpu: float
+QuoteSize.memory_gb: float
+QuoteSize.name: str
+class QuoteSkip(TypedDict)
+QuoteSkip.message: str
+QuoteSkip.name: str
+QuoteSkip.provider: str
+QuoteSkip.reason: str
+QuoteSkip.unlock: QuoteUnlock | None
+QuoteUnlock = Literal['own_key', 'enablement', 'credits_paused', 'unhealthy', 'balance', 'key_policy']
+Region = Literal['eu', 'us']
+SandboxInfo = dict[str, Any]
+class SandboxSize(TypedDict)
+SandboxSize.cpu: float
+SandboxSize.memory_gb: float
+SandboxSize.name: str
+class Snapshot(TypedDict)
+Snapshot.billing: Literal['credits', 'byok']
+Snapshot.created_at: str
+Snapshot.deleted_at: str | None
+Snapshot.expires_at: str
+Snapshot.id: str
+Snapshot.kind: Literal['fork', 'snapshot']
+Snapshot.provider: str
+Snapshot.region: Region | None
+Snapshot.sandbox_id: str
+Snapshot.size: SandboxSize
+Snapshot.size_bytes: int | None
+Snapshot.status: Literal['ready', 'expired', 'deleted']
+Snapshot.storage_cost: float
+class SpritesOptions(TypedDict)
+SpritesOptions.url_settings: dict[str, str]
+class VercelExecOptions(TypedDict)
+VercelExecOptions.sudo: bool
+class VercelOptions(TypedDict)
+VercelOptions.networkPolicy: dict[str, Any]
+VercelOptions.ports: list[int]
+VercelOptions.region: str
+VercelOptions.source: dict[str, Any]
+VercelOptions.template: str

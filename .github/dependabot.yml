@@ -1,0 +1,10 @@
+# Keeps the SHA-pinned actions current; dependency vulnerabilities are gated in CI (pnpm audit, pip-audit).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

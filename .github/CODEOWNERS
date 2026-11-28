@@ -1,0 +1,8 @@
+/.github/CODEOWNERS @plfavreau @mininic0
+/.github/workflows/publish.yml @plfavreau @mininic0
+/scripts/release_gate.py @plfavreau @mininic0
+/python/pyproject.toml @plfavreau @mininic0
+/python/uv.lock @plfavreau @mininic0
+/typescript/package.json @plfavreau @mininic0
+/typescript/pnpm-lock.yaml @plfavreau @mininic0
+/typescript/src/version.ts @plfavreau @mininic0

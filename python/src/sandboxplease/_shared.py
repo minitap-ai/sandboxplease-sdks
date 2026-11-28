@@ -1,0 +1,160 @@
+from __future__ import annotations
+
+import json
+import os
+import random
+from collections.abc import Callable
+from importlib.metadata import version
+from typing import Any
+
+import httpx
+
+from ._errors import APIConnectionError, AuthenticationError, CommandError, ProviderError, error_from_response
+from ._types import (
+    AnyExecOptions,
+    AnyProviderOptions,
+    CustomSize,
+    DeviceRequest,
+    ExecResult,
+    GpuRequest,
+    NetworkPolicy,
+    ProviderPreferences,
+)
+
+DEFAULT_BASE_URL = "https://api.sandboxplease.com"
+USER_AGENT = f"sandboxplease-python/{version('sandboxplease')}"
+OutputCallback = Callable[[str], object]
+RETRYABLE_STATUS = frozenset({408, 429, 500, 502, 503, 504})
+
+
+def resolve_config(api_key: str | None, base_url: str | None) -> tuple[str, str]:
+    key = api_key or os.environ.get("SANDBOXPLEASE_API_KEY")
+    if not key:
+        raise AuthenticationError(
+            0,
+            "missing_api_key",
+            "No API key found",
+            hint="Create one at https://sandboxplease.com/settings/keys, then `export SANDBOXPLEASE_API_KEY=sp-v1-...` "
+            "or pass SandboxPlease(api_key=...)",
+            docs_url="https://sandboxplease.com/docs#quickstart",
+        )
+    url = base_url or os.environ.get("SANDBOXPLEASE_BASE_URL") or DEFAULT_BASE_URL
+    return key, url.rstrip("/")
+
+
+def backoff_delay(attempt: int, retry_after: str | None) -> float:
+    """Seconds to wait before retry ``attempt`` (0-based): Retry-After if sent, else jittered exponential."""
+    if retry_after:
+        try:
+            return min(float(retry_after), 30.0)
+        except ValueError:
+            pass
+    base = min(0.5 * 2**attempt, 8.0)
+    return base / 2 + random.random() * (base / 2)
+
+
+def should_retry(res: httpx.Response, attempt: int, max_retries: int) -> bool:
+    return attempt < max_retries and res.status_code in RETRYABLE_STATUS
+
+
+def connection_error(method: str, path: str, base_url: str, error: httpx.TransportError) -> APIConnectionError:
+    if isinstance(error, httpx.TimeoutException):
+        return APIConnectionError(
+            0,
+            "timeout",
+            f"{method} {path} got no response in time",
+            hint="Raise the client timeout: SandboxPlease(timeout=120)",
+        )
+    return APIConnectionError(
+        0,
+        "connection_error",
+        f"Could not reach {base_url}: {error}",
+        hint="Check your network, or SANDBOXPLEASE_BASE_URL if you point the SDK at another server",
+    )
+
+
+def create_body(
+    sandbox: str,
+    size: str | CustomSize | None,
+    provider: ProviderPreferences | None,
+    timeout: int | None,
+    template: str | None,
+    env: dict[str, str] | None,
+    provider_options: AnyProviderOptions | None = None,
+    devices: list[DeviceRequest] | None = None,
+    network: NetworkPolicy | None = None,
+    from_snapshot: str | None = None,
+    count: int | None = None,
+    gpu: GpuRequest | None = None,
+    idle_timeout: int | None = None,
+) -> dict[str, Any]:
+    body = {
+        "sandbox": sandbox,
+        "size": size,
+        "provider": provider,
+        "timeout": timeout,
+        "idle_timeout": idle_timeout,
+        "template": template,
+        "env": env,
+        "provider_options": provider_options,
+        "devices": devices,
+        "gpu": gpu,
+        "network": network,
+        "from_snapshot": from_snapshot,
+        "count": count,
+    }
+    return {k: v for k, v in body.items() if v is not None}
+
+
+def exec_body(
+    cmd: str,
+    cwd: str | None,
+    env: dict[str, str] | None,
+    timeout: int | None,
+    exec_options: AnyExecOptions | None = None,
+) -> dict[str, Any]:
+    body = {"cmd": cmd, "cwd": cwd, "env": env, "timeout": timeout, "exec_options": exec_options, "stream": True}
+    return {k: v for k, v in body.items() if v is not None}
+
+
+def raise_for_status(res: httpx.Response) -> None:
+    if res.is_success:
+        return
+    try:
+        body = res.json()
+    except ValueError:
+        body = None
+    raise error_from_response(res.status_code, body, res.headers.get("x-request-id"))
+
+
+class ExecCollector:
+    def __init__(self, on_stdout: OutputCallback | None, on_stderr: OutputCallback | None) -> None:
+        self._stdout: list[str] = []
+        self._stderr: list[str] = []
+        self._exit_code = -1
+        self._on_stdout = on_stdout
+        self._on_stderr = on_stderr
+
+    def feed(self, line: str) -> None:
+        if not line.strip():
+            return
+        event: dict[str, Any] = json.loads(line)
+        kind = event["type"]
+        if kind == "stdout":
+            self._stdout.append(event["data"])
+            if self._on_stdout:
+                self._on_stdout(event["data"])
+        elif kind == "stderr":
+            self._stderr.append(event["data"])
+            if self._on_stderr:
+                self._on_stderr(event["data"])
+        elif kind == "exit":
+            self._exit_code = event["exit_code"]
+        elif kind == "error":
+            raise ProviderError(502, "provider_error", event.get("message") or "exec failed")
+
+    def result(self, cmd: str, check: bool) -> ExecResult:
+        result = ExecResult("".join(self._stdout), "".join(self._stderr), self._exit_code)
+        if check and result.exit_code != 0:
+            raise CommandError(cmd, result.exit_code, result.stdout, result.stderr)
+        return result

@@ -1,0 +1,30 @@
+[project]
+name = "sandboxplease-examples"
+version = "0.0.0"
+requires-python = ">=3.10"
+classifiers = ["Private :: Do Not Upload"]
+dependencies = ["anthropic>=2.12", "openai-agents>=0.25", "sandboxplease"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+sandboxplease = { path = "../../python", editable = true }
+
+[dependency-groups]
+dev = ["pyright>=1.1.400", "pytest>=8", "pytest-asyncio>=1", "ruff>=0.14"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+
+[tool.pyright]
+include = ["."]
+exclude = [".venv"]

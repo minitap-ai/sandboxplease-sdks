@@ -1,0 +1,80 @@
+{
+  "name": "sandboxplease",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One API key, every agent sandbox provider: create sandboxes on E2B, Daytona, Modal, Vercel and more, with routing and fallbacks. TypeScript client for SandboxPlease.",
+  "keywords": [
+    "sandbox",
+    "sandboxes",
+    "ai-agents",
+    "agents",
+    "code-execution",
+    "code-interpreter",
+    "e2b",
+    "daytona",
+    "modal",
+    "vercel-sandbox",
+    "microvm",
+    "llm",
+    "mcp",
+    "sandboxplease"
+  ],
+  "license": "MIT",
+  "author": "SandboxPlease (https://sandboxplease.com)",
+  "homepage": "https://sandboxplease.com/docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/minitap-ai/sandboxplease-sdks.git",
+    "directory": "typescript"
+  },
+  "bugs": {
+    "url": "https://github.com/minitap-ai/sandboxplease-sdks/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/api-report"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "lint": "biome ci .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "api": "pnpm run build && api-extractor run --local",
+    "api:check": "api-extractor run",
+    "consumer-check": "bash scripts/consumer-check.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.8",
+    "@microsoft/api-extractor": "^7.60.1",
+    "@types/node": "^24.19.2",
+    "tsup": "^9.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "minimatch": "^11.0.1"
+    }
+  }
+}

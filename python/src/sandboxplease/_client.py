@@ -1,0 +1,506 @@
+from __future__ import annotations
+
+import time
+import uuid
+from types import TracebackType
+from typing import Any, cast, overload
+from urllib.parse import quote
+
+import httpx
+
+from ._errors import surface
+from ._shared import (
+    USER_AGENT,
+    ExecCollector,
+    OutputCallback,
+    backoff_delay,
+    connection_error,
+    create_body,
+    exec_body,
+    raise_for_status,
+    resolve_config,
+    should_retry,
+)
+from ._types import (
+    AnyExecOptions,
+    AnyProviderOptions,
+    BaseImage,
+    Catalog,
+    CustomSize,
+    Device,
+    DeviceRequest,
+    ExecResult,
+    Fallback,
+    FileEntry,
+    Gpu,
+    GpuRequest,
+    KeyInfo,
+    KillAllResult,
+    NetworkPolicy,
+    ProviderPreferences,
+    Quote,
+    Region,
+    SandboxInfo,
+    SandboxSize,
+    Snapshot,
+)
+
+
+class _Http:
+    def __init__(self, client: httpx.Client, max_retries: int) -> None:
+        self.client = client
+        self.max_retries = max_retries
+
+    def request(self, method: str, path: str, *, retry: bool = False, **kwargs: Any) -> httpx.Response:
+        retries = self.max_retries if retry else 0
+        attempt = 0
+        while True:
+            try:
+                res = self.client.request(method, path, **kwargs)
+            except httpx.TransportError as e:
+                if attempt >= retries:
+                    raise connection_error(method, path, str(self.client.base_url), e) from e
+                time.sleep(backoff_delay(attempt, None))
+            else:
+                if not should_retry(res, attempt, retries):
+                    raise_for_status(res)
+                    return res
+                time.sleep(backoff_delay(attempt, res.headers.get("retry-after")))
+            attempt += 1
+
+    def json(self, method: str, path: str, *, retry: bool = False, **kwargs: Any) -> Any:
+        return self.request(method, path, retry=retry, **kwargs).json()
+
+
+class Files:
+    def __init__(self, http: _Http, sandbox_id: str) -> None:
+        self._http = http
+        self._path = f"/v1/sandboxes/{sandbox_id}/files"
+
+    @surface
+    def write(self, path: str, content: str | bytes) -> None:
+        """Create or overwrite a file; parent directories are created."""
+        data = content.encode() if isinstance(content, str) else content
+        self._http.request("PUT", self._path, retry=True, params={"path": path}, content=data)
+
+    @surface
+    def read(self, path: str) -> str:
+        return self.read_bytes(path).decode()
+
+    @surface
+    def read_bytes(self, path: str) -> bytes:
+        return self._http.request("GET", self._path, retry=True, params={"path": path}).content
+
+    @surface
+    def list(self, path: str) -> list[FileEntry]:
+        return self._http.json("GET", f"{self._path}?path={quote(path)}&list", retry=True)["data"]
+
+
+class Ports:
+    def __init__(self, http: _Http, sandbox_id: str) -> None:
+        self._http = http
+        self._path = f"/v1/sandboxes/{sandbox_id}/ports"
+
+    @surface
+    def url(self, port: int) -> str:
+        """Public URL that reaches ``port`` inside the sandbox. Needs a provider with the ``ports`` feature."""
+        return self._http.json("GET", f"{self._path}/{port}", retry=True)["url"]
+
+
+class Sandbox:
+    """A running sandbox. Use it as a context manager to kill it automatically."""
+
+    def __init__(self, http: _Http, info: SandboxInfo) -> None:
+        self._http = http
+        self.id: str = info["id"]
+        self.info = info
+        self.files = Files(http, self.id)
+        self.ports = Ports(http, self.id)
+
+    @property
+    def provider(self) -> str:
+        """Provider the router picked, e.g. ``"e2b"``."""
+        return self.info["provider"]
+
+    @property
+    def fallback(self) -> Fallback | None:
+        """Set when the first choice did not serve it, e.g. ``{"from": "e2b", "reason": "plan_limit"}``."""
+        fallback = self.info.get("fallback")
+        return cast(Fallback, fallback) if isinstance(fallback, dict) else None
+
+    @property
+    def devices(self) -> list[Device]:
+        """Mobile devices attached at create, empty when none were asked."""
+        return self.info.get("devices") or []
+
+    @property
+    def region(self) -> Region | None:
+        """Region the sandbox runs in: the requested ``provider.region``, else the provider's default."""
+        return self.info.get("region")
+
+    @property
+    def size(self) -> SandboxSize:
+        return self.info["size"]
+
+    @property
+    def gpu(self) -> Gpu | None:
+        """GPUs attached at create, ``None`` without."""
+        return self.info.get("gpu")
+
+    @property
+    def price_per_hour(self) -> float:
+        """List price in USD per hour, billed per second, GPUs included."""
+        return self.info["price_per_hour"]
+
+    @property
+    def device_price_per_minute(self) -> float:
+        """USD per started minute for the attached devices together, 0 without devices."""
+        return self.info.get("device_price_per_minute") or 0.0
+
+    @property
+    def cold_start_ms(self) -> int:
+        """Milliseconds from the create request to a sandbox ready to exec."""
+        return self.info["cold_start_ms"]
+
+    @property
+    def provider_sandbox_id(self) -> str:
+        """The sandbox's id at its provider: pass it to the vendor's SDK for features SandboxPlease does not route."""
+        return self.info["provider_sandbox_id"]
+
+    @property
+    def provider_metadata(self) -> dict[str, Any]:
+        """Non-secret fields of the provider's create response, e.g. E2B's ``sandboxID`` and ``domain``."""
+        return self.info["provider_metadata"]
+
+    @property
+    def status(self) -> str:
+        return self.info["status"]
+
+    @property
+    def from_snapshot(self) -> str | None:
+        """Id of the snapshot the sandbox started from, ``None`` otherwise."""
+        return self.info.get("from_snapshot")
+
+    @property
+    def network(self) -> NetworkPolicy:
+        """The network policy the provider enforces, ``"allow-all"`` unless the create locked it down."""
+        return self.info.get("network") or "allow-all"
+
+    @property
+    def idle_timeout(self) -> int | None:
+        """Seconds without a call before the sandbox is killed, ``None`` when off."""
+        return self.info.get("idle_timeout")
+
+    @property
+    def cost(self) -> float:
+        """USD billed so far, devices included."""
+        return self.info.get("cost") or 0.0
+
+    @property
+    def expires_at(self) -> str:
+        return self.info["expires_at"]
+
+    @property
+    def end_reason(self) -> str | None:
+        """Why the sandbox ended (``killed``, ``lifetime_limit``, ``idle``...), ``None`` while it runs."""
+        return self.info.get("end_reason")
+
+    @surface
+    def exec(
+        self,
+        cmd: str,
+        *,
+        cwd: str | None = None,
+        env: dict[str, str] | None = None,
+        timeout: int | None = None,
+        exec_options: AnyExecOptions | None = None,
+        check: bool = False,
+        on_stdout: OutputCallback | None = None,
+        on_stderr: OutputCallback | None = None,
+    ) -> ExecResult:
+        """Run a shell command and wait for it to finish.
+
+        ``timeout`` is in seconds. ``on_stdout``/``on_stderr`` receive output as it streams.
+        ``exec_options`` passes native command fields, e.g. ``{"vercel": {"sudo": True}}``.
+        With ``check=True`` a non-zero exit raises ``CommandError``.
+
+        >>> sbx.exec("python3 -c 'print(1 + 1)'", check=True).stdout
+        '2\\n'
+        """
+        collector = ExecCollector(on_stdout, on_stderr)
+        body = exec_body(cmd, cwd, env, timeout, exec_options)
+        path = f"/v1/sandboxes/{self.id}/exec"
+        try:
+            with self._http.client.stream("POST", path, json=body, timeout=None) as res:
+                if not res.is_success:
+                    res.read()
+                    raise_for_status(res)
+                for line in res.iter_lines():
+                    collector.feed(line)
+        except httpx.TransportError as e:
+            raise connection_error("POST", path, str(self._http.client.base_url), e) from e
+        return collector.result(cmd, check)
+
+    @surface
+    def pause(self) -> None:
+        """Pause billing and freeze the sandbox. Needs a provider with the ``pause`` feature. Mobile devices cannot
+        keep their state: a pause releases them and ``resume()`` boots new ones of the same kinds."""
+        self.info = self._http.json("POST", f"/v1/sandboxes/{self.id}/pause")
+
+    @surface
+    def resume(self) -> None:
+        self.info = self._http.json("POST", f"/v1/sandboxes/{self.id}/resume")
+
+    @surface
+    def snapshot(self) -> Snapshot:
+        """Copy the sandbox, which keeps running, to start new sandboxes from with ``create(from_snapshot=...)``.
+
+        Needs a provider with the ``fork`` or ``snapshot`` feature. The snapshot expires after 7 days.
+        """
+        return self._http.json("POST", f"/v1/sandboxes/{self.id}/snapshot")
+
+    @surface
+    def kill(self) -> None:
+        """Stop the sandbox and its billing. Safe to call twice."""
+        self.info = self._http.json("DELETE", f"/v1/sandboxes/{self.id}", retry=True)
+
+    def __enter__(self) -> Sandbox:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        if self.status != "killed":
+            self.kill()
+
+
+class Sandboxes:
+    def __init__(self, http: _Http) -> None:
+        self._http = http
+
+    @overload
+    def create(
+        self,
+        sandbox: str = "auto",
+        *,
+        size: str | CustomSize | None = None,
+        provider: ProviderPreferences | None = None,
+        timeout: int | None = None,
+        idle_timeout: int | None = None,
+        template: str | None = None,
+        env: dict[str, str] | None = None,
+        provider_options: AnyProviderOptions | None = None,
+        devices: list[DeviceRequest] | None = None,
+        gpu: GpuRequest | None = None,
+        network: NetworkPolicy | None = None,
+        from_snapshot: str | None = None,
+        count: None = None,
+    ) -> Sandbox: ...
+
+    @overload
+    def create(
+        self,
+        sandbox: str = "auto",
+        *,
+        size: str | CustomSize | None = None,
+        provider: ProviderPreferences | None = None,
+        timeout: int | None = None,
+        idle_timeout: int | None = None,
+        template: str | None = None,
+        env: dict[str, str] | None = None,
+        provider_options: AnyProviderOptions | None = None,
+        devices: list[DeviceRequest] | None = None,
+        gpu: GpuRequest | None = None,
+        network: NetworkPolicy | None = None,
+        from_snapshot: str | None = None,
+        count: int,
+    ) -> list[Sandbox]: ...
+
+    @surface
+    def create(
+        self,
+        sandbox: str = "auto",
+        *,
+        size: str | CustomSize | None = None,
+        provider: ProviderPreferences | None = None,
+        timeout: int | None = None,
+        idle_timeout: int | None = None,
+        template: str | None = None,
+        env: dict[str, str] | None = None,
+        provider_options: AnyProviderOptions | None = None,
+        devices: list[DeviceRequest] | None = None,
+        gpu: GpuRequest | None = None,
+        network: NetworkPolicy | None = None,
+        from_snapshot: str | None = None,
+        count: int | None = None,
+    ) -> Sandbox | list[Sandbox]:
+        """Start a sandbox on the best provider for the request.
+
+        ``sandbox`` is ``"auto"``, a provider (``"e2b"``) or a provider and size (``"e2b/large"``);
+        ``timeout`` is the lifetime in seconds; ``idle_timeout`` kills it after that many seconds without a call on
+        it (a command counts until it ends). ``provider_options`` passes native create fields per
+        provider, e.g. ``{"e2b": {"metadata": {"team": "ml"}}}``; only the picked provider's entry is sent.
+        ``devices`` attaches cloud mobile devices, e.g. ``[{"kind": "android_phone"}]``, driven from inside the
+        sandbox with miniSandbox's device tool: at most 3 per sandbox (more raises ``InvalidRequestError``) and 10
+        attached at once per workspace (more raises ``DeviceLimitError``); contact support for more. Only
+        miniSandbox sandboxes take devices: the sandbox runs on ``minisandbox``, and naming another provider raises
+        ``InvalidRequestError``. Private beta: raises
+        ``FeatureNotLiveError`` until your account is in.
+        ``gpu`` attaches GPUs, e.g. ``{"type": "H100", "count": 2}``: the sandbox runs on the cheapest provider
+        offering them, billed on credits at its list price per GPU-hour (offers: ``catalog()`` ``gpus``).
+        ``network`` locks the sandbox's network down: ``"deny-all"`` or ``{"allow": ["pypi.org", "*.github.com"]}``;
+        only providers that enforce it are used.
+        ``from_snapshot`` starts from a snapshot taken with ``sandbox.snapshot()``, on its provider, size and region.
+        ``count`` starts that many sandboxes (1 to 20) and returns them as a list: all of them, or none.
+        Retries are safe: each call carries an idempotency key, so a retried request never starts a
+        second sandbox.
+        """
+        body = create_body(
+            sandbox,
+            size,
+            provider,
+            timeout,
+            template,
+            env,
+            provider_options,
+            devices,
+            network,
+            from_snapshot,
+            count,
+            gpu,
+            idle_timeout,
+        )
+        headers = {"idempotency-key": str(uuid.uuid4())}
+        created = self._http.json("POST", "/v1/sandboxes", retry=True, json=body, headers=headers)
+        if count is None:
+            return Sandbox(self._http, created)
+        return [Sandbox(self._http, info) for info in cast(list[SandboxInfo], created["data"])]
+
+    @surface
+    def get(self, sandbox_id: str) -> Sandbox:
+        return Sandbox(self._http, self._http.json("GET", f"/v1/sandboxes/{sandbox_id}", retry=True))
+
+    @surface
+    def list(self) -> list[Sandbox]:
+        """Sandboxes of this account that are still running or paused."""
+        data = cast(list[SandboxInfo], self._http.json("GET", "/v1/sandboxes", retry=True)["data"])
+        return [Sandbox(self._http, info) for info in data]
+
+    @surface
+    def kill_all(
+        self, *, provider: str | None = None, key: str | None = None, older_than_hours: int | None = None
+    ) -> KillAllResult:
+        """Kill every running or paused sandbox this key reaches, in one call: for when your agent lost track of
+        its sandboxes. ``provider``, ``key`` (an API key id) or ``older_than_hours`` (1 to 24: only sandboxes started
+        that long ago) narrow it down."""
+        params = {"provider": provider, "key": key, "older_than_hours": older_than_hours}
+        body = {k: v for k, v in params.items() if v is not None}
+        return cast(KillAllResult, self._http.json("POST", "/v1/sandboxes/kill-all", retry=True, json=body))
+
+
+class Snapshots:
+    def __init__(self, http: _Http) -> None:
+        self._http = http
+
+    @surface
+    def get(self, snapshot_id: str) -> Snapshot:
+        return self._http.json("GET", f"/v1/snapshots/{snapshot_id}", retry=True)
+
+    @surface
+    def delete(self, snapshot_id: str) -> Snapshot:
+        """Delete the snapshot and bill its storage. Safe to call twice."""
+        return self._http.json("DELETE", f"/v1/snapshots/{snapshot_id}", retry=True)
+
+    @surface
+    def list(self) -> list[Snapshot]:
+        """Snapshots of this account that are ready to start sandboxes from."""
+        return self._http.json("GET", "/v1/snapshots", retry=True)["data"]
+
+
+class SandboxPlease:
+    """SandboxPlease client. With ``SANDBOXPLEASE_API_KEY`` set, ``SandboxPlease()`` needs no arguments.
+
+    ``base_url`` defaults to ``SANDBOXPLEASE_BASE_URL``, then https://api.sandboxplease.com. ``timeout`` is in
+    seconds per request; safe requests retry ``max_retries`` times on 429, 5xx and network errors.
+    """
+
+    @surface
+    def __init__(
+        self,
+        api_key: str | None = None,
+        *,
+        base_url: str | None = None,
+        timeout: float = 60.0,
+        max_retries: int = 2,
+    ) -> None:
+        key, url = resolve_config(api_key, base_url)
+        self._client = httpx.Client(
+            base_url=url, headers={"authorization": f"Bearer {key}", "user-agent": USER_AGENT}, timeout=timeout
+        )
+        self._http = _Http(self._client, max_retries)
+        self.sandboxes = Sandboxes(self._http)
+        self.snapshots = Snapshots(self._http)
+
+    @surface
+    def quote(
+        self,
+        sandbox: str = "auto",
+        *,
+        size: str | CustomSize | None = None,
+        provider: ProviderPreferences | None = None,
+        timeout: int | None = None,
+        idle_timeout: int | None = None,
+        template: str | None = None,
+        provider_options: AnyProviderOptions | None = None,
+        devices: list[DeviceRequest] | None = None,
+        gpu: GpuRequest | None = None,
+        network: NetworkPolicy | None = None,
+        duration: int | None = None,
+    ) -> Quote:
+        """What ``sandboxes.create()`` with the same arguments would run and cost, without starting anything.
+
+        ``candidates`` are the providers it would try, in order, each with the size it really serves and its
+        price per hour (``compute``, ``gpu``, ``devices``, ``total``); ``skipped`` the others and why.
+        ``duration`` (seconds) fills each candidate's ``estimate``. Quote before an expensive sandbox (GPUs,
+        large sizes, devices) and tell the person the price.
+        """
+        body = create_body(
+            sandbox,
+            size,
+            provider,
+            timeout,
+            template,
+            None,
+            provider_options,
+            devices,
+            network,
+            gpu=gpu,
+            idle_timeout=idle_timeout,
+        )
+        if duration is not None:
+            body["duration"] = duration
+        return self._http.json("POST", "/v1/quote", retry=True, json=body)
+
+    @surface
+    def catalog(self) -> Catalog:
+        """Every provider with its sizes, prices, features and live latency."""
+        return self._http.json("GET", "/v1/catalog", retry=True)
+
+    @surface
+    def key(self) -> KeyInfo:
+        """This key's account balance and what is left of its credit limit this period. Check it before a long job."""
+        return self._http.json("GET", "/v1/key", retry=True)
+
+    @surface
+    def base_image(self) -> BaseImage:
+        """``sandboxplease/base`` on every provider: how it gets there, whether it runs there now, its last verify."""
+        return self._http.json("GET", "/v1/catalog/base-image", retry=True)
+
+    def close(self) -> None:
+        self._client.close()
+
+    def __enter__(self) -> SandboxPlease:
+        return self
+
+    def __exit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
+    ) -> None:
+        self.close()

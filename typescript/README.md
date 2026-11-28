@@ -1,0 +1,191 @@
+[![SandboxPlease: one API for every agent sandbox](https://raw.githubusercontent.com/minitap-ai/sandboxplease-sdks/main/.github/assets/banner.webp)](https://sandboxplease.com)
+
+# sandboxplease (TypeScript)
+
+One API key, every agent sandbox provider: E2B, Daytona, Modal, Vercel Sandbox and more, with routing and
+fallbacks, at exactly the provider's list price. Zero dependencies, fully typed, ESM and CommonJS, Node 20+ and Bun.
+
+[Docs](https://sandboxplease.com/docs) · [API reference](https://sandboxplease.com/docs/api-reference) · [Providers](https://sandboxplease.com/sandboxes) · [Examples](https://github.com/minitap-ai/sandboxplease-sdks/tree/main/examples) · [Changelog](https://github.com/minitap-ai/sandboxplease-sdks/blob/main/CHANGELOG.md)
+
+Install from npm once the first release is available. Until then, follow the [source setup instructions](https://github.com/minitap-ai/sandboxplease-sdks/blob/main/CONTRIBUTING.md).
+
+```bash
+npm install sandboxplease
+export SANDBOXPLEASE_API_KEY=sp-v1-...   # https://sandboxplease.com/settings/keys
+```
+
+```ts
+// index.mjs, run with `node index.mjs`
+import { SandboxPlease } from "sandboxplease";
+
+const sp = new SandboxPlease();
+await using sbx = await sp.sandboxes.create();
+const { stdout } = await sbx.exec("python3 -c 'print(1 + 1)'", { check: true });
+console.log(`${sbx.provider} says ${stdout}`);
+```
+
+The sandbox is killed when the `await using` scope exits (or call `sbx.kill()`).
+
+The quickstart requires SandboxPlease API access and an enabled provider.
+
+## Pick by capability
+
+`require` keeps only the providers that have every capability, by name or by value
+([every capability](https://sandboxplease.com/docs/capabilities)):
+
+```ts
+await using gpuBox = await sp.sandboxes.create({ provider: { require: { gpu: "any", vcpu: 8, pause: true } } });
+```
+
+## More
+
+```ts
+const sbx = await sp.sandboxes.create({
+  sandbox: "e2b/standard",
+  provider: { order: ["e2b", "daytona"], require: ["ports"], region: "eu" },
+  timeout: 600,
+  idleTimeout: 300, // killed after 5 minutes without a call
+  network: { allow: ["pypi.org", "*.github.com"] },
+});
+sbx.provider; // "e2b"
+sbx.region; // "eu"
+sbx.size; // { name: "standard", cpu: 2, memoryGb: 4 }
+sbx.pricePerHour; // 0.1656, USD per hour: the provider's list price, billed per second, no markup
+sbx.coldStartMs; // 412
+sbx.fallback; // null, or { from: "e2b", reason: "plan_limit", message: "..." } when another provider took over
+if (sbx.fallback) console.log(`${sbx.fallback.message} Running on ${sbx.provider}.`);
+await sbx.exec("npm test", { onStdout: (d) => process.stdout.write(d), onStderr: (d) => process.stderr.write(d) });
+await sbx.files.write("/app/index.js", "console.log(1)");
+await sbx.files.read("/app/index.js");
+await sbx.files.list("/app");
+await sbx.ports.url(3000);
+await sbx.pause();
+await sbx.resume();
+await sbx.kill();
+
+await sp.sandboxes.list();
+await sp.sandboxes.killAll(); // every sandbox this key reaches, when your agent lost track
+await sp.sandboxes.killAll({ olderThanHours: 6 }); // only the ones started 6+ hours ago
+await sp.sandboxes.get(sbx.id);
+await sp.catalog();
+await sp.baseImage(); // sandboxplease/base, the default image, on every provider
+await sp.key(); // { balance_usd, credit_limit_usd, limit_remaining_usd, ... }: check before a long job
+await sp.quote({ gpu: { type: "A100" }, duration: 3600 }); // what create would run and cost, nothing started
+```
+
+`quote` takes the params of `sandboxes.create()` and returns the providers create would try, in order, each with the
+vCPUs and memory it really serves and its price per hour (`compute`, `gpu`, `devices`, `total`), plus the providers
+left out and why. Quote before an expensive sandbox and tell the person the price.
+
+`exec` resolves to `{ stdout, stderr, exitCode }`; a non-zero exit is returned unless you pass `check: true`,
+which throws `CommandError` with the tail of stderr.
+
+## Provider options
+
+Pass a provider's own create fields; only the picked provider's entry is sent, so one call can carry options for every fallback. `providerSandboxId` is the id to hand to the vendor's SDK.
+
+```ts
+const sbx = await sp.sandboxes.create({
+  provider: { order: ["e2b", "modal"] },
+  providerOptions: {
+    e2b: { template: "my-python-template", metadata: { team: "ml" } },
+    modal: { encryptedPorts: [8080] },
+  },
+});
+console.log(sbx.provider, sbx.providerSandboxId, sbx.providerMetadata);
+```
+
+Every provider's fields: https://sandboxplease.com/docs/provider-options
+
+## Snapshots and parallel copies
+
+Set a sandbox up once, snapshot it, then start copies of it to run work in parallel. Needs a provider with the `fork`
+(memory and running processes kept) or `snapshot` (filesystem only) feature.
+
+```ts
+const base = await sp.sandboxes.create({ provider: { require: ["snapshot"] } });
+await base.exec("pip install pytest", { check: true });
+const snap = await base.snapshot();
+const copies = await sp.sandboxes.create({ fromSnapshot: snap.id, count: 5 });
+const results = await Promise.all(copies.map((sbx, i) => sbx.exec(`pytest tests/shard_${i}`)));
+await Promise.all([base, ...copies].map((sbx) => sbx.kill()));
+await sp.snapshots.delete(snap.id);
+```
+
+Copies run on the snapshot's provider, size and region, with no fallback. `sp.snapshots.list()` and
+`sp.snapshots.get(id)` read them back; a snapshot expires after 7 days.
+
+## Mobile devices (private beta)
+
+Attach cloud devices to a miniSandbox sandbox (the only provider that takes them). Your agent drives them from inside
+the sandbox with miniSandbox's device tool, documented by miniSandbox. Kinds: `android_phone`, `android_tablet`, `ios_simulator` (an iPhone), `ipad`, `apple_watch` and
+`iphone_duo` (a foldable iPhone). Coming soon: `android_physical`, `android_tv` and `iphone_physical`; asking for one
+raises `FeatureNotLiveError` and records your interest.
+
+```ts
+await using sbx = await sp.sandboxes.create({ devices: [{ kind: "android_phone", os_version: "15" }] });
+console.log(sbx.provider, sbx.devices); // minisandbox [{ id, kind: "android_phone", os_version: "15" }]
+```
+
+Until your account is in the beta, create throws `FeatureNotLiveError` and records your interest. Pausing
+the sandbox releases its devices and stops their billing; resuming boots new devices of the same kinds, so reinstall
+the app after a resume. Guide: https://sandboxplease.com/docs/mobile-devices
+
+Limits: at most 3 devices per sandbox (more throws `InvalidRequestError` with code `too_many_devices`) and 10 attached
+at once per workspace, across its running sandboxes (a create or resume past it throws `DeviceLimitError`, with
+`inUse`). Need more? Contact support at support@sandboxplease.com.
+
+Each device bills per started minute while attached, on credits even when the sandbox runs on your own provider key,
+and a create holds its first 10 minutes. `catalog()` lists every kind with its `price_per_minute` (`null` while a
+kind is coming soon); `sbx.devicePricePerMinute` is what its devices cost per minute together.
+
+```ts
+const { devices } = await sp.catalog();
+const phone = devices.find((d) => d.kind === "android_phone");
+console.log(`${phone?.label}: $${phone?.price_per_minute}/min`);
+```
+
+## Errors
+
+Every error extends `SandboxPleaseError` and prints what to do next:
+
+```text
+InsufficientCreditsError: [insufficient_credits] Balance $0.00 is too low to start this sandbox
+  hint: Add credits at https://sandboxplease.com/settings/credits or use your own provider key (BYOK) at https://sandboxplease.com/settings/byok.
+  docs: https://sandboxplease.com/docs/errors#insufficient_credits
+  request: req_6aa641ea3ed59a24cb563a01
+```
+
+Branch on `err.code` or the class: `InsufficientCreditsError` (`.balance`), `KeyLimitError` (the key's credit limit or
+daily cap, `.rule`), `NoEligibleProviderError` (`.skipped`), `ProviderError` (`.attempts`), `KeyPolicyError` (`.rule`,
+the key policy rule that refused the call), `PermissionDeniedError` (a new account's limits, a suspended account),
+`InvalidRequestError`, `NotFoundError`, `SandboxEndedError`, `SandboxPausedError`, `AuthenticationError`,
+`RateLimitError` (`.rule` when a key policy limit refused it), `DeviceLimitError`, `ConnectionError`, `CommandError`,
+`FeatureNotLiveError` (`.feature`). `err.hint`, `err.docsURL` and `err.requestId` are there too.
+
+## Configuration
+
+```ts
+new SandboxPlease({
+  apiKey: "sp-v1-...", // default: SANDBOXPLEASE_API_KEY
+  baseURL: "https://api.sandboxplease.com", // default: SANDBOXPLEASE_BASE_URL, then this
+  timeout: 60_000, // ms per request
+  maxRetries: 2, // on 429, 5xx and network errors, with exponential backoff
+});
+```
+
+Reads, kills, file writes and `sandboxes.create` are retried; `create` sends an `Idempotency-Key`, so a retry never
+starts a second sandbox. `exec`, `pause`, `resume` and `snapshot` are not retried.
+
+## Development
+
+```bash
+pnpm install
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
+
+End-to-end tests and the rest: [CONTRIBUTING.md](https://github.com/minitap-ai/sandboxplease-sdks/blob/main/CONTRIBUTING.md).
+
+## License
+
+MIT

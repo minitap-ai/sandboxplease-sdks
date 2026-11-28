@@ -1,0 +1,16 @@
+name: Feature request
+description: Something the SDK should make easier.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The task, not the solution. What does your agent need from a sandbox?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like the code to look like?
+      render: text

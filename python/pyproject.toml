@@ -1,0 +1,56 @@
+[project]
+name = "sandboxplease"
+version = "0.1.0"
+description = "One API key, every agent sandbox provider: create sandboxes on E2B, Daytona, Modal, Vercel and more, with routing and fallbacks. Python client for SandboxPlease."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "SandboxPlease", email = "support@sandboxplease.com" }]
+keywords = ["sandbox", "sandboxes", "ai-agents", "agents", "code-execution", "code-interpreter", "e2b", "daytona", "modal", "microvm", "llm", "mcp"]
+requires-python = ">=3.10"
+classifiers = [
+    "Private :: Do Not Upload",
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = ["httpx>=0.27"]
+
+[project.urls]
+Homepage = "https://sandboxplease.com"
+Documentation = "https://sandboxplease.com/docs"
+Repository = "https://github.com/minitap-ai/sandboxplease-sdks"
+Issues = "https://github.com/minitap-ai/sandboxplease-sdks/issues"
+Changelog = "https://github.com/minitap-ai/sandboxplease-sdks/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "griffe>=2.3.0",
+    "pyright>=1.1.400",
+    "pytest>=8",
+    "ruff>=0.14",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pyright]
+include = ["src", "tests", "scripts"]
+typeCheckingMode = "strict"

@@ -1,0 +1,34 @@
+name: Bug report
+description: The SDK does something it should not.
+labels: [bug]
+body:
+  - type: dropdown
+    id: sdk
+    attributes:
+      label: SDK
+      options: [TypeScript, Python, MCP bridge]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: SDK version, and Node, Bun or Python version.
+      placeholder: sandboxplease 0.1.0, Node 24.1
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Code to reproduce
+      description: The smallest snippet that shows it. Never paste your API key.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened, and what you expected
+      description: Include the full error. Its `request:` line (req_...) lets us find the call.
+    validations:
+      required: true
