@@ -30,7 +30,8 @@
 
 ## Install
 
-Install from a registry once the first release is available. Until then, see [Contributing](CONTRIBUTING.md) to build from source.
+Once the first release is listed on [GitHub Releases](https://github.com/minitap-ai/sandboxplease-sdks/releases),
+install the SDK from npm or PyPI using the commands below. To build from source, see [Contributing](CONTRIBUTING.md).
 Running the quickstart requires SandboxPlease API access and a provider enabled through credits or your own provider key.
 
 ```bash

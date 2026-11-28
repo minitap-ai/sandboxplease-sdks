@@ -7,7 +7,7 @@ fallbacks, at exactly the provider's list price. Zero dependencies, fully typed,
 
 [Docs](https://sandboxplease.com/docs) · [API reference](https://sandboxplease.com/docs/api-reference) · [Providers](https://sandboxplease.com/sandboxes) · [Examples](https://github.com/minitap-ai/sandboxplease-sdks/tree/main/examples) · [Changelog](https://github.com/minitap-ai/sandboxplease-sdks/blob/main/CHANGELOG.md)
 
-Install from npm once the first release is available. Until then, follow the [source setup instructions](https://github.com/minitap-ai/sandboxplease-sdks/blob/main/CONTRIBUTING.md).
+Install the released SDK from npm. To build from a checkout, follow the [source setup instructions](https://github.com/minitap-ai/sandboxplease-sdks/blob/main/CONTRIBUTING.md).
 
 ```bash
 npm install sandboxplease

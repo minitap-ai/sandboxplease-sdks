@@ -6,6 +6,8 @@ the new version.
 
 ## Unreleased
 
+## 0.1.0 (2026-11-28)
+
 - SDK configuration uses `SANDBOXPLEASE_API_KEY` and `SANDBOXPLEASE_BASE_URL`.
 - `idleTimeout` / `idle_timeout` on create and quote kills a sandbox after that many seconds without a call on it, read
   back as `sandbox.idleTimeout` / `idle_timeout`. `sandbox.network` says the network policy the provider enforces.
