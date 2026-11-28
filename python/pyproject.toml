@@ -9,7 +9,6 @@ authors = [{ name = "SandboxPlease", email = "support@sandboxplease.com" }]
 keywords = ["sandbox", "sandboxes", "ai-agents", "agents", "code-execution", "code-interpreter", "e2b", "daytona", "modal", "microvm", "llm", "mcp"]
 requires-python = ">=3.10"
 classifiers = [
-    "Private :: Do Not Upload",
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
