@@ -7,6 +7,7 @@ export {
   SandboxPlease,
   type SandboxPleaseOptions,
   type Snapshots,
+  type Templates,
 } from "./client.js";
 export {
   AuthenticationError,

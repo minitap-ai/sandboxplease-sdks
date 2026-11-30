@@ -230,6 +230,41 @@ class CustomSize(TypedDict):
     memory_gb: float
 
 
+class TemplateSize(TypedDict):
+    cpu: float
+    memory_gb: float
+
+
+class Template(TypedDict):
+    """A template a provider starts sandboxes from: pass ``name`` as ``template`` to ``sandboxes.create()``.
+
+    ``source`` is ``"sandboxplease"`` (sandboxplease/base), ``"public"`` (the provider's own) or ``"yours"`` (built by
+    your provider account). ``size`` is ``None`` when it runs at the size you ask for. ``usable_on`` holds
+    ``"credits"`` and/or ``"byok"`` (your own provider key).
+    """
+
+    name: str
+    provider: str
+    source: Literal["sandboxplease", "public", "yours"]
+    size: TemplateSize | None
+    tools: list[str]
+    usable_on: list[Literal["credits", "byok"]]
+    updated_at: str | None
+
+
+class ProviderTemplates(TypedDict):
+    """``any_image``: any public container image runs there too. ``yours`` is ``"no_key"`` until you add your key."""
+
+    id: str
+    any_image: bool
+    yours: Literal["listed", "no_key", "unsupported", "unavailable"]
+
+
+class TemplateList(TypedDict):
+    data: list[Template]
+    providers: list[ProviderTemplates]
+
+
 class Snapshot(TypedDict):
     """A copy of a sandbox to start new sandboxes from, kept 7 days unless deleted sooner.
 

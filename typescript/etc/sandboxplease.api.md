@@ -739,6 +739,11 @@ export interface KillAllResult {
     pending_ids: string[];
 }
 
+// @public (undocumented)
+export interface ListTemplatesParams {
+    provider?: string;
+}
+
 // @public
 export interface ModalOptions extends CommonProviderOptions {
     // (undocumented)
@@ -874,6 +879,14 @@ export interface ProviderPreferences {
     require?: RequireName[] | CapabilityRequirements;
     // (undocumented)
     sort?: "price" | "latency";
+}
+
+// @public (undocumented)
+export interface ProviderTemplates {
+    any_image: boolean;
+    // (undocumented)
+    id: string;
+    yours: "listed" | "no_key" | "unsupported" | "unavailable";
 }
 
 // @public (undocumented)
@@ -1089,6 +1102,8 @@ export class SandboxPlease {
     readonly sandboxes: Sandboxes;
     // (undocumented)
     readonly snapshots: Snapshots;
+    // (undocumented)
+    readonly templates: Templates;
 }
 
 // @public
@@ -1179,6 +1194,37 @@ export interface SpritesOptions extends CommonProviderOptions {
 }
 
 // @public
+export interface Template {
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    provider: string;
+    size: {
+        cpu: number;
+        memory_gb: number;
+    } | null;
+    source: "sandboxplease" | "public" | "yours";
+    tools: string[];
+    // (undocumented)
+    updated_at: string | null;
+    usable_on: ("credits" | "byok")[];
+}
+
+// @public (undocumented)
+export interface TemplateList {
+    // (undocumented)
+    data: Template[];
+    // (undocumented)
+    providers: ProviderTemplates[];
+}
+
+// @public (undocumented)
+export class Templates {
+    constructor(http: Http);
+    list(params?: ListTemplatesParams): Promise<TemplateList>;
+}
+
+// @public
 export interface VercelOptions extends CommonProviderOptions {
     // (undocumented)
     networkPolicy?: {
@@ -1209,7 +1255,7 @@ export interface VercelOptions extends CommonProviderOptions {
 }
 
 // @public (undocumented)
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 // (No @packageDocumentation comment for this package)
 

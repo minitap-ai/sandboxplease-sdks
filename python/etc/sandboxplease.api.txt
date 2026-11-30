@@ -1,4 +1,4 @@
-__all__ = ['APIConnectionError', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteCandidate', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'VercelOptions']
+__all__ = ['APIConnectionError', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteCandidate', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'Template', 'TemplateList', 'VercelOptions']
 class AsyncFiles()
 def AsyncFiles.__init__(self, http: _AsyncHttp, sandbox_id: str) -> None
 async def AsyncFiles.list(self, path: str) -> list[FileEntry]
@@ -50,6 +50,7 @@ async def AsyncSandboxPlease.key(self) -> KeyInfo
 async def AsyncSandboxPlease.quote(self, sandbox: str = 'auto', *, size: str | CustomSize | None = None, provider: ProviderPreferences | None = None, timeout: int | None = None, idle_timeout: int | None = None, template: str | None = None, provider_options: AnyProviderOptions | None = None, devices: list[DeviceRequest] | None = None, gpu: GpuRequest | None = None, network: NetworkPolicy | None = None, duration: int | None = None) -> Quote
 AsyncSandboxPlease.sandboxes
 AsyncSandboxPlease.snapshots
+AsyncSandboxPlease.templates
 class AsyncSandboxes()
 def AsyncSandboxes.__init__(self, http: _AsyncHttp) -> None
 async def AsyncSandboxes.create(self, sandbox: str = 'auto', *, size: str | CustomSize | None = None, provider: ProviderPreferences | None = None, timeout: int | None = None, idle_timeout: int | None = None, template: str | None = None, env: dict[str, str] | None = None, provider_options: AnyProviderOptions | None = None, devices: list[DeviceRequest] | None = None, gpu: GpuRequest | None = None, network: NetworkPolicy | None = None, from_snapshot: str | None = None, count: int | None = None) -> AsyncSandbox | list[AsyncSandbox]
@@ -61,6 +62,9 @@ def AsyncSnapshots.__init__(self, http: _AsyncHttp) -> None
 async def AsyncSnapshots.delete(self, snapshot_id: str) -> Snapshot
 async def AsyncSnapshots.get(self, snapshot_id: str) -> Snapshot
 async def AsyncSnapshots.list(self) -> list[Snapshot]
+class AsyncTemplates()
+def AsyncTemplates.__init__(self, http: _AsyncHttp) -> None
+async def AsyncTemplates.list(self, provider: str | None = None) -> TemplateList
 class CapabilityFact(TypedDict)
 CapabilityFact.checked_at: str
 CapabilityFact.note: str
@@ -339,6 +343,7 @@ def SandboxPlease.key(self) -> KeyInfo
 def SandboxPlease.quote(self, sandbox: str = 'auto', *, size: str | CustomSize | None = None, provider: ProviderPreferences | None = None, timeout: int | None = None, idle_timeout: int | None = None, template: str | None = None, provider_options: AnyProviderOptions | None = None, devices: list[DeviceRequest] | None = None, gpu: GpuRequest | None = None, network: NetworkPolicy | None = None, duration: int | None = None) -> Quote
 SandboxPlease.sandboxes
 SandboxPlease.snapshots
+SandboxPlease.templates
 class Sandboxes()
 def Sandboxes.__init__(self, http: _Http) -> None
 def Sandboxes.create(self, sandbox: str = 'auto', *, size: str | CustomSize | None = None, provider: ProviderPreferences | None = None, timeout: int | None = None, idle_timeout: int | None = None, template: str | None = None, env: dict[str, str] | None = None, provider_options: AnyProviderOptions | None = None, devices: list[DeviceRequest] | None = None, gpu: GpuRequest | None = None, network: NetworkPolicy | None = None, from_snapshot: str | None = None, count: int | None = None) -> Sandbox | list[Sandbox]
@@ -350,6 +355,9 @@ def Snapshots.__init__(self, http: _Http) -> None
 def Snapshots.delete(self, snapshot_id: str) -> Snapshot
 def Snapshots.get(self, snapshot_id: str) -> Snapshot
 def Snapshots.list(self) -> list[Snapshot]
+class Templates()
+def Templates.__init__(self, http: _Http) -> None
+def Templates.list(self, provider: str | None = None) -> TemplateList
 class APIConnectionError(SandboxPleaseError)
 class AuthenticationError(SandboxPleaseError)
 class CommandError(SandboxPleaseError)
@@ -525,6 +533,10 @@ ProviderPreferences.order: list[str]
 ProviderPreferences.region: Region
 ProviderPreferences.require: list[RequireName] | CapabilityRequirements
 ProviderPreferences.sort: Literal['price', 'latency']
+class ProviderTemplates(TypedDict)
+ProviderTemplates.any_image: bool
+ProviderTemplates.id: str
+ProviderTemplates.yours: Literal['listed', 'no_key', 'unsupported', 'unavailable']
 class Quote(TypedDict)
 Quote.candidates: list[QuoteCandidate]
 Quote.limits: list[QuoteLimit]
@@ -599,6 +611,20 @@ Snapshot.status: Literal['ready', 'expired', 'deleted']
 Snapshot.storage_cost: float
 class SpritesOptions(TypedDict)
 SpritesOptions.url_settings: dict[str, str]
+class Template(TypedDict)
+Template.name: str
+Template.provider: str
+Template.size: TemplateSize | None
+Template.source: Literal['sandboxplease', 'public', 'yours']
+Template.tools: list[str]
+Template.updated_at: str | None
+Template.usable_on: list[Literal['credits', 'byok']]
+class TemplateList(TypedDict)
+TemplateList.data: list[Template]
+TemplateList.providers: list[ProviderTemplates]
+class TemplateSize(TypedDict)
+TemplateSize.cpu: float
+TemplateSize.memory_gb: float
 class VercelExecOptions(TypedDict)
 VercelExecOptions.sudo: bool
 class VercelOptions(TypedDict)

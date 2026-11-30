@@ -317,6 +317,39 @@ export interface SandboxInfo {
   skipped?: Skipped[];
 }
 
+/** A template a provider starts sandboxes from: pass `name` as `template` to `sandboxes.create()`. */
+export interface Template {
+  name: string;
+  provider: string;
+  /** `"sandboxplease"`: sandboxplease/base; `"public"`: the provider's own; `"yours"`: built by your provider account. */
+  source: "sandboxplease" | "public" | "yours";
+  /** The size the template sets, `null` when it runs at the size you ask for. */
+  size: { cpu: number; memory_gb: number } | null;
+  /** What it ships, e.g. `"python 3.12.16"`, when known. */
+  tools: string[];
+  /** `"credits"`: runs on your SandboxPlease balance; `"byok"`: on your own provider key. */
+  usable_on: ("credits" | "byok")[];
+  updated_at: string | null;
+}
+
+export interface ProviderTemplates {
+  id: string;
+  /** Any public container image (e.g. `python:3.12`) runs there too, beyond the listed templates. */
+  any_image: boolean;
+  /** Whether your own templates are listed: `"no_key"` means add your provider key in the dashboard. */
+  yours: "listed" | "no_key" | "unsupported" | "unavailable";
+}
+
+export interface TemplateList {
+  data: Template[];
+  providers: ProviderTemplates[];
+}
+
+export interface ListTemplatesParams {
+  /** Only this provider's templates, e.g. `"e2b"`. */
+  provider?: string;
+}
+
 /** A copy of a sandbox to start new sandboxes from. Kept 7 days unless deleted sooner. */
 export interface Snapshot {
   id: string;

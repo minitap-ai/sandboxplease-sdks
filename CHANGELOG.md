@@ -6,6 +6,9 @@ the new version.
 
 ## Unreleased
 
+- `sp.templates.list({ provider })` / `sp.templates.list(provider=...)` lists the templates each provider takes:
+  sandboxplease/base, the provider's public templates, and with your own provider key the ones your account built.
+
 ## 0.1.0 (2026-11-28)
 
 - SDK configuration uses `SANDBOXPLEASE_API_KEY` and `SANDBOXPLEASE_BASE_URL`.

@@ -313,6 +313,19 @@ describe("network", () => {
   });
 });
 
+describe("templates", () => {
+  it("lists templates, for one provider when asked", async () => {
+    const list = {
+      data: [{ name: "my-app", provider: "e2b", source: "yours", size: null, tools: [], usable_on: ["byok"] }],
+      providers: [{ id: "e2b", any_image: false, yours: "listed" }],
+    };
+    const { fetch, calls } = fakeFetch(json(200, list));
+    const sp = client(fetch);
+    expect(await sp.templates.list({ provider: "e2b" })).toEqual(list);
+    expect(calls.map((c) => `${c.init.method} ${c.url}`)).toEqual(["GET http://api.test/v1/templates?provider=e2b"]);
+  });
+});
+
 describe("snapshots", () => {
   const snapshot = { id: "snap_1", sandbox_id: "sbx_1", provider: "e2b", kind: "fork", status: "ready" };
 

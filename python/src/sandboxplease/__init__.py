@@ -64,6 +64,8 @@ from ._types import (
     SandboxSize,
     Snapshot,
     SpritesOptions,
+    Template,
+    TemplateList,
     VercelOptions,
 )
 
@@ -132,6 +134,8 @@ __all__ = [
     "SandboxEndedError",
     "SandboxSize",
     "Snapshot",
+    "Template",
+    "TemplateList",
 ]
 
 for _name in __all__:
