@@ -5,6 +5,9 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+  # The API sync workflow starts CI this way on its pull request (a PR opened with GITHUB_TOKEN starts no workflow).
   workflow_dispatch:
 
 # A new push to a PR cancels its previous CI. main never cancels.
@@ -145,13 +148,17 @@ jobs:
           done
 
   release-gate:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
+      - id: base
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: echo "sha=${PR_BASE:-$(git merge-base origin/main HEAD)}" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - run: uv sync --locked --project python
       - run: uv run --project python ruff format --check scripts
@@ -160,4 +167,39 @@ jobs:
       - name: One version, a CHANGELOG entry, and a semver bump matching the API change
         env:
           SKIP_CHANGELOG: ${{ contains(github.event.pull_request.labels.*.name, 'no-changelog') && '1' || '0' }}
-        run: uv run --project python python scripts/release_gate.py check --base ${{ github.event.pull_request.base.sha }}
+        run: uv run --project python python scripts/release_gate.py check --base ${{ steps.base.outputs.sha }}
+
+  contract:
+    name: contract (staging API, real provider)
+    # Never on pull_request: fork PRs get no secrets, and maintainers' PRs run it on main and nightly.
+    if: github.repository == 'minitap-ai/sandboxplease-sdks' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      SANDBOXPLEASE_BASE_URL: https://api.staging.sandboxplease.com
+      SANDBOXPLEASE_TEST_API_KEY: ${{ secrets.SANDBOXPLEASE_STAGING_API_KEY }}
+    steps:
+      - name: Check the staging key is configured
+        run: |
+          [ -n "$SANDBOXPLEASE_TEST_API_KEY" ] && exit 0
+          echo "::error::Add the repository secret SANDBOXPLEASE_STAGING_API_KEY (a funded staging API key) to run the contract."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: typescript/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: typescript/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - working-directory: typescript
+        run: pnpm install --frozen-lockfile
+      - working-directory: typescript
+        run: pnpm exec vitest run test/contract.test.ts
+      - working-directory: python
+        run: uv sync --locked
+      - working-directory: python
+        run: uv run --locked pytest tests/test_contract.py
