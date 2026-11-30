@@ -33,10 +33,11 @@ export interface BaseImage {
     providers: {
         id: string;
         name: string;
-        via: string;
+        via: string | null;
         available: boolean;
         bootstrap_s: number | null;
         verified_at: string | null;
+        differs: string[];
         verify_output: string | null;
     }[];
     // (undocumented)
@@ -315,10 +316,19 @@ export interface Catalog {
     // (undocumented)
     devices: CatalogDevice[];
     // (undocumented)
+    devices_live: boolean;
+    not_supported: {
+        id: string;
+        name: string;
+        description: string;
+        website: string;
+        availability: "not_supported";
+    }[];
+    // (undocumented)
     providers: CatalogProvider[];
 }
 
-// @public (undocumented)
+// @public
 export interface CatalogAccess {
     message: string | null;
     // (undocumented)
@@ -365,28 +375,63 @@ export interface CatalogGpu {
 
 // @public (undocumented)
 export interface CatalogProvider {
+    // (undocumented)
     access: CatalogAccess;
     // (undocumented)
+    availability: "credits" | "byok_only";
+    // (undocumented)
+    base_image: {
+        via: string | null;
+        available: boolean;
+        bootstrap_s: number | null;
+        verified_at: string | null;
+        differs: string[];
+    };
+    // (undocumented)
     beta: boolean;
+    // (undocumented)
     billed_per: {
         increment_s: number;
         minimum_s: number;
         boot: boolean;
     };
     byok_only: boolean;
+    // (undocumented)
+    byok_options: string[];
+    // (undocumented)
     capabilities: CatalogCapabilities;
     cold_start_basis: "benchmark" | "probes" | null;
     cold_start_p50_ms: number | null;
     cold_start_p95_ms: number | null;
     // (undocumented)
+    cold_start_samples: number;
+    // (undocumented)
+    cold_start_sources: {
+        probes: number;
+        traffic: number;
+    };
+    // (undocumented)
+    credits_paused: {
+        reason: string;
+    } | null;
+    // (undocumented)
     description: string;
     // (undocumented)
-    features: Feature[];
+    features: ("pause" | "ports" | "fork" | "snapshot" | "custom_image")[];
     gpus: CatalogGpu[];
     // (undocumented)
     id: string;
     // (undocumented)
     isolation: "microvm" | "gvisor" | "container";
+    // (undocumented)
+    list_price: {
+        currency: "EUR";
+        per_vcpu_hour: number;
+        per_gb_hour: number;
+        usd_per_eur: number;
+    } | null;
+    // (undocumented)
+    max_lifetime_on_our_plan: boolean;
     // (undocumented)
     max_lifetime_s: number;
     // (undocumented)
@@ -394,16 +439,40 @@ export interface CatalogProvider {
     // (undocumented)
     network: ProviderNetwork;
     // (undocumented)
+    new: boolean;
+    // (undocumented)
+    own_sizes: boolean;
+    // (undocumented)
+    proven_at: string | null;
+    // (undocumented)
     regions: string[];
+    // (undocumented)
+    security: Record<string, unknown> | null;
+    // (undocumented)
     sizes: {
         name: string;
         cpu: number;
         memory_gb: number;
         price_per_hour: number | null;
-        byok_only?: boolean;
+        verified: boolean;
+        generic: string[];
+        byok_only: boolean;
+    }[];
+    // (undocumented)
+    statement: Record<string, unknown> | null;
+    // (undocumented)
+    unmetered_charges: string[];
+    // (undocumented)
+    upcoming_sizes: {
+        name: string;
+        cpu: number;
+        memory_gb: number;
+        price_per_hour: number;
     }[];
     // (undocumented)
     uptime_30d: number | null;
+    // (undocumented)
+    verified_at: string | null;
     // (undocumented)
     website: string;
 }
@@ -840,7 +909,7 @@ export interface ProviderNetwork {
     allowlist: boolean;
     // (undocumented)
     checked_at: string | null;
-    internet: "open" | "registries" | "none" | null;
+    internet: "open" | "developer" | "registries" | "none" | null;
     lockdown: boolean;
 }
 
@@ -900,6 +969,7 @@ export interface Quote {
 
 // @public
 export interface QuoteCandidate {
+    // (undocumented)
     billed_per: {
         increment_s: number;
         minimum_s: number;
@@ -914,14 +984,11 @@ export interface QuoteCandidate {
         cost: number;
     } | null;
     // (undocumented)
-    gpu: {
-        type: string;
-        count: number;
-        vram_gb: number;
-    } | null;
+    gpu: Gpu | null;
     lifetime_s: number;
     // (undocumented)
     name: string;
+    // (undocumented)
     price_per_hour: {
         compute: number;
         gpu: number;
@@ -958,10 +1025,14 @@ export interface QuoteParams extends Omit<CreateSandboxParams, "fromSnapshot"> {
 }
 
 // @public (undocumented)
-export interface QuoteSkip extends Skipped {
+export interface QuoteSkip {
     message: string;
     // (undocumented)
     name: string;
+    // (undocumented)
+    provider: string;
+    // (undocumented)
+    reason: string;
     unlock: QuoteUnlock | null;
 }
 
@@ -1040,38 +1111,30 @@ export class Sandboxes {
     list(): Promise<Sandbox[]>;
 }
 
-// @public (undocumented)
+// @public
 export interface SandboxInfo {
     attempts?: Attempt[];
     // (undocumented)
     billing: "credits" | "byok";
-    // (undocumented)
     cold_start_ms: number;
-    // (undocumented)
     cost: number;
     device_cost: number;
     device_price_per_minute: number;
     devices: Device[];
     end_reason: string | null;
-    // (undocumented)
     ended_at: string | null;
-    // (undocumented)
     expires_at: string;
     fallback: Fallback | null;
     from_snapshot: string | null;
     gpu: Gpu | null;
-    // (undocumented)
     id: string;
     idle_timeout: number | null;
     network: NetworkPolicy | null;
-    // (undocumented)
     price_per_hour: number;
-    // (undocumented)
     provider: string;
     provider_metadata: Record<string, unknown>;
     provider_sandbox_id: string;
     region: Region | null;
-    // (undocumented)
     sandbox: string;
     size: {
         name: string;
@@ -1079,9 +1142,7 @@ export interface SandboxInfo {
         memory_gb: number;
     };
     skipped?: Skipped[];
-    // (undocumented)
     started_at: string;
-    // (undocumented)
     status: "running" | "paused" | "killed";
 }
 
@@ -1149,11 +1210,9 @@ export interface Skipped {
 export interface Snapshot {
     // (undocumented)
     billing: "credits" | "byok";
-    // (undocumented)
     created_at: string;
     // (undocumented)
     deleted_at: string | null;
-    // (undocumented)
     expires_at: string;
     // (undocumented)
     id: string;
@@ -1207,6 +1266,7 @@ export interface Template {
     tools: string[];
     // (undocumented)
     updated_at: string | null;
+    // (undocumented)
     usable_on: ("credits" | "byok")[];
 }
 

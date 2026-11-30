@@ -59,6 +59,7 @@
     "lint": "biome ci .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "types": "node scripts/gen-types.mjs",
     "api": "pnpm run build && api-extractor run --local",
     "api:check": "api-extractor run",
     "consumer-check": "bash scripts/consumer-check.sh"
@@ -67,6 +68,7 @@
     "@biomejs/biome": "^2.6.8",
     "@microsoft/api-extractor": "^7.60.1",
     "@types/node": "^24.19.2",
+    "openapi-typescript": "^7.13.0",
     "tsup": "^9.0.0",
     "typescript": "~5.9.3",
     "vitest": "^5.1.1"

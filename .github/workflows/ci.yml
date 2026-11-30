@@ -52,6 +52,8 @@ jobs:
       - name: No known vulnerability in the locked dependencies, dev ones included
         run: pnpm audit --audit-level low
       - run: pnpm run lint
+      - name: Response types match openapi.json (regenerate with `pnpm run types`)
+        run: pnpm run types --check
       - run: pnpm run typecheck
       - run: pnpm run test
       - run: pnpm run build
