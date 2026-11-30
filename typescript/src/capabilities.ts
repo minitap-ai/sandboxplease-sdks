@@ -415,3 +415,4 @@ export interface CapabilityFact<T> {
 export type CatalogCapabilities = { [K in CapabilityId]: CapabilityFact<CapabilityValues[K]> };
 
 // stale
+// stale 2
