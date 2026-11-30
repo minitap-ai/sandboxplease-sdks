@@ -86,6 +86,26 @@ def test_prepare_sets_one_version_and_dates_the_unreleased_entries(repo: Path):
     assert changelog.index("- New thing.") < changelog.index("## 0.1.0")
 
 
+def test_bump_sets_the_version_the_changes_since_the_last_tag_need(repo: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(release_gate, "python_breaks", lambda ref: [])
+    (repo / "typescript/package.json").write_text('{\n  "name": "sandboxplease",\n  "version": "0.1.0"\n}\n')
+    (repo / "typescript/etc").mkdir()
+    (repo / "python/etc").mkdir()
+    (repo / release_gate.TS_REPORT).write_text("class Sandbox\n")
+    (repo / release_gate.PY_REPORT).write_text("class Sandbox\n")
+    commit(repo)
+    subprocess.run(["git", "tag", "v0.1.0"], cwd=repo, check=True)
+    (repo / release_gate.TS_REPORT).write_text("class Sandbox\n  ports(): Ports\n")
+    (repo / "CHANGELOG.md").write_text("# Changelog\n\n## Unreleased\n\n- Ports.\n")
+    commit(repo)
+    assert any("make it 0.1.1" in e for e in release_gate.check("HEAD~1"))
+
+    release_gate.set_version(str(release_gate.plan()["next"]))
+
+    assert set(release_gate.versions().values()) == {"0.1.1"}
+    assert release_gate.check("HEAD~1") == []
+
+
 def test_prepare_refuses_a_release_with_an_empty_changelog(repo: Path):
     (repo / "CHANGELOG.md").write_text("# Changelog\n\n## Unreleased\n\n## 0.1.0 (2026-01-01)\n")
     with pytest.raises(SystemExit, match="nothing under"):

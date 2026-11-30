@@ -3,6 +3,7 @@ matches how the public API changed since the last release tag.
 
   python3 scripts/release_gate.py check --base <ref>   CI on a pull request (base = the PR's base commit)
   python3 scripts/release_gate.py plan                 show the next version and change level
+  python3 scripts/release_gate.py bump                 set the version the changes since the last release need
   python3 scripts/release_gate.py prepare <x.y.z>      set the version everywhere and date the CHANGELOG entries
   python3 scripts/release_gate.py publishable <tag>    check the tag and publication markers
 
@@ -127,10 +128,14 @@ VERSION_FILES = {
 }
 
 
-def prepare(version: str) -> None:
+def set_version(version: str) -> None:
     for path, pattern in VERSION_FILES.items():
         file = ROOT / path
         file.write_text(re.sub(pattern, rf"\g<1>{version}\g<2>", file.read_text(), count=1, flags=re.M))
+
+
+def prepare(version: str) -> None:
+    set_version(version)
     changelog = ROOT / "CHANGELOG.md"
     text = changelog.read_text()
     if not re.search(r"^## Unreleased\n\n- ", text, re.M):
@@ -180,11 +185,16 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check").add_argument("--base", required=True)
     sub.add_parser("plan")
+    sub.add_parser("bump")
     sub.add_parser("prepare").add_argument("version")
     sub.add_parser("publishable").add_argument("tag")
     args = parser.parse_args()
     if args.command == "plan":
         print(json.dumps(plan(), indent=2))
+        return 0
+    if args.command == "bump":
+        set_version(str(plan()["next"]))
+        print(plan()["next"])
         return 0
     if args.command == "prepare":
         prepare(args.version)
