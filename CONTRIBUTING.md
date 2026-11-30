@@ -78,7 +78,8 @@ changed, it opens or updates a single pull request from the `bot/api-sync` branc
 - a line under `## Unreleased` in `CHANGELOG.md`,
 - the version the release gate asks for (`python3 scripts/release_gate.py bump`).
 
-It then starts CI and the staging contract on that branch. A maintainer merges it once the API change it follows is in
+It then approves the CI run of that pull request (GitHub holds runs of bot-opened PRs for approval), which includes
+the staging contract. A maintainer merges it once the API change it follows is in
 production. A newer API change updates the same pull request rather than opening another.
 
 To regenerate locally, run `python3 scripts/gen_capabilities.py --changelog` and refresh both API reports.
