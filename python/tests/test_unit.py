@@ -437,3 +437,33 @@ def test_sends_idle_timeout_and_older_than_hours_and_reads_the_key(monkeypatch: 
         ("POST /v1/sandboxes/kill-all", {"older_than_hours": 6}),
         ("GET /v1/key", None),
     ]
+
+
+TEMPLATES = {
+    "data": [
+        {"name": "my-app", "provider": "e2b", "source": "yours", "size": None, "tools": [], "usable_on": ["byok"]}
+    ],
+    "providers": [{"id": "e2b", "any_image": False, "yours": "listed"}],
+}
+
+
+def test_lists_templates_for_one_provider_when_asked(monkeypatch: pytest.MonkeyPatch):
+    urls: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        return httpx.Response(200, json=TEMPLATES)
+
+    sp = _client(httpx.MockTransport(handle), monkeypatch)
+    assert sp.templates.list(provider="e2b") == TEMPLATES
+    assert sp.templates.list()["providers"][0]["yours"] == "listed"
+    assert [u.split("api.test")[-1] for u in urls] == ["/v1/templates?provider=e2b", "/v1/templates"]
+
+
+@pytest.mark.anyio
+async def test_async_client_lists_templates():
+    async with AsyncSandboxPlease("sp-test", base_url="http://api.test") as sp:
+        sp._client._transport = httpx.MockTransport(  # pyright: ignore[reportPrivateUsage]
+            lambda request: httpx.Response(200, json=TEMPLATES if request.url.path == "/v1/templates" else {})
+        )
+        assert (await sp.templates.list(provider="e2b"))["data"][0]["name"] == "my-app"

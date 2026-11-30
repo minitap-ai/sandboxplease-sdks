@@ -15,12 +15,14 @@ import type {
   KeyInfo,
   KillAllParams,
   KillAllResult,
+  ListTemplatesParams,
   NetworkPolicy,
   Quote,
   QuoteParams,
   Region,
   SandboxInfo,
   Snapshot,
+  TemplateList,
 } from "./types.js";
 
 export interface SandboxPleaseOptions {
@@ -326,6 +328,16 @@ export class Snapshots {
   }
 }
 
+export class Templates {
+  constructor(private readonly http: Http) {}
+
+  /** The templates each provider takes: sandboxplease/base, the provider's public ones, and your own on your key. */
+  list(params: ListTemplatesParams = {}): Promise<TemplateList> {
+    const query = params.provider ? `?provider=${encodeURIComponent(params.provider)}` : "";
+    return surface(this.http.json<TemplateList>("GET", `/v1/templates${query}`, { retry: true }));
+  }
+}
+
 const env = (name: string): string | undefined =>
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.[name] || undefined;
 
@@ -342,6 +354,7 @@ export const DEFAULT_BASE_URL = "https://api.sandboxplease.com";
 export class SandboxPlease {
   readonly sandboxes: Sandboxes;
   readonly snapshots: Snapshots;
+  readonly templates: Templates;
   private readonly http: Http;
 
   constructor(options: SandboxPleaseOptions = {}) {
@@ -363,6 +376,7 @@ export class SandboxPlease {
     });
     this.sandboxes = new Sandboxes(this.http);
     this.snapshots = new Snapshots(this.http);
+    this.templates = new Templates(this.http);
   }
 
   /**

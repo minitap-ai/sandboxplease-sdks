@@ -43,6 +43,7 @@ from ._types import (
     SandboxInfo,
     SandboxSize,
     Snapshot,
+    TemplateList,
 )
 
 
@@ -396,6 +397,17 @@ class AsyncSandboxes:
         return cast(KillAllResult, await self._http.json("POST", "/v1/sandboxes/kill-all", retry=True, json=body))
 
 
+class AsyncTemplates:
+    def __init__(self, http: _AsyncHttp) -> None:
+        self._http = http
+
+    @surface
+    async def list(self, provider: str | None = None) -> TemplateList:
+        """The templates each provider takes: sandboxplease/base, the provider's public ones, and yours on your key."""
+        path = f"/v1/templates?provider={quote(provider, safe='')}" if provider else "/v1/templates"
+        return await self._http.json("GET", path, retry=True)
+
+
 class AsyncSnapshots:
     def __init__(self, http: _AsyncHttp) -> None:
         self._http = http
@@ -438,6 +450,7 @@ class AsyncSandboxPlease:
         self._http = _AsyncHttp(self._client, max_retries)
         self.sandboxes = AsyncSandboxes(self._http)
         self.snapshots = AsyncSnapshots(self._http)
+        self.templates = AsyncTemplates(self._http)
 
     @surface_async
     async def quote(

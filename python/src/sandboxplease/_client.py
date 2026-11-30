@@ -43,6 +43,7 @@ from ._types import (
     SandboxInfo,
     SandboxSize,
     Snapshot,
+    TemplateList,
 )
 
 
@@ -396,6 +397,17 @@ class Sandboxes:
         return cast(KillAllResult, self._http.json("POST", "/v1/sandboxes/kill-all", retry=True, json=body))
 
 
+class Templates:
+    def __init__(self, http: _Http) -> None:
+        self._http = http
+
+    @surface
+    def list(self, provider: str | None = None) -> TemplateList:
+        """The templates each provider takes: sandboxplease/base, the provider's public ones, and yours on your key."""
+        path = f"/v1/templates?provider={quote(provider, safe='')}" if provider else "/v1/templates"
+        return self._http.json("GET", path, retry=True)
+
+
 class Snapshots:
     def __init__(self, http: _Http) -> None:
         self._http = http
@@ -438,6 +450,7 @@ class SandboxPlease:
         self._http = _Http(self._client, max_retries)
         self.sandboxes = Sandboxes(self._http)
         self.snapshots = Snapshots(self._http)
+        self.templates = Templates(self._http)
 
     @surface
     def quote(
