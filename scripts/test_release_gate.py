@@ -125,3 +125,18 @@ def test_nothing_is_publishable_while_a_publication_marker_or_a_version_mismatch
     assert release_gate.publishable("v0.2.0") == [
         f"{path} is 0.1.0, the tag is v0.2.0." for path in release_gate.VERSION_FILES
     ]
+
+
+def test_a_lock_recording_another_sdk_version_blocks_the_pr_and_the_tag_until_the_version_is_set(repo: Path):
+    lock = repo / "examples/python/uv.lock"
+    lock.parent.mkdir(parents=True)
+    lock.write_text('[[package]]\nname = "sandboxplease"\nversion = "0.0.9"\nsource = { editable = "../../python" }\n')
+    commit(repo)
+
+    assert any("examples/python/uv.lock 0.0.9" in e for e in release_gate.check("HEAD~1"))
+    assert release_gate.publishable("v0.1.0") == ["examples/python/uv.lock is 0.0.9, the tag is v0.1.0."]
+
+    release_gate.set_version("0.1.0")
+
+    assert 'version = "0.1.0"\nsource = { editable' in lock.read_text()
+    assert release_gate.publishable("v0.1.0") == []
