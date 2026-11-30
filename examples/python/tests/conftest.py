@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-# Runs against a local API started with SANDBOXPLEASE_FAKE_PROVIDERS=1; keys come from scripts/e2e-keys.sh.
+# Runs against a local API with simulated providers; scripts/integration.sh documents the environment.
 if not os.environ.get("SANDBOXPLEASE_BASE_URL") or not os.environ.get("SANDBOXPLEASE_TEST_API_KEY"):
     collect_ignore_glob = ["test_*.py"]
 
