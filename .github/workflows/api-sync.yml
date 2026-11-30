@@ -1,7 +1,7 @@
 name: API sync
 
-# Regenerates the capability types and public API reports from the SandboxPlease API and opens (or updates) one pull
-# request with them. The API repository dispatches `api-changed` after each staging deploy; the schedule catches the rest.
+# Regenerates the response types (from the OpenAPI spec), the capability types and the public API reports from the
+# SandboxPlease API and opens (or updates) one pull request with them. The API repository dispatches `api-changed` after each staging deploy; the schedule catches the rest.
 on:
   schedule:
     - cron: "41 5 * * *"
@@ -57,6 +57,13 @@ jobs:
       - run: python3 scripts/gen_capabilities.py --api "$API" --changelog
         env:
           API: ${{ steps.api.outputs.url }}
+      - name: Regenerate the response types from the OpenAPI spec
+        env:
+          API: ${{ steps.api.outputs.url }}
+        run: |
+          curl -fsS --max-time 20 -o openapi.json "$API/v1/openapi.json"
+          (cd typescript && pnpm run types)
+          (cd python && uv run python scripts/gen_types.py --changelog)
       - name: Refresh the public API reports and the version they need
         id: refresh
         run: |
@@ -69,11 +76,11 @@ jobs:
         with:
           branch: bot/api-sync
           delete-branch: true
-          commit-message: "feat: capability types follow the API catalog"
-          title: "feat: capability types follow the API catalog"
+          commit-message: "feat: SDK types follow the API"
+          title: "feat: SDK types follow the API"
           labels: api-sync
           body: |
-            `scripts/gen_capabilities.py` regenerated the capability types from ${{ steps.api.outputs.url }}/v1/catalog/capabilities, with their CHANGELOG entry, the public API reports and the version the release gate asks for (${{ steps.refresh.outputs.version }}).
+            The response types were regenerated from ${{ steps.api.outputs.url }}/v1/openapi.json (`pnpm run types`, `scripts/gen_types.py`) and the capability types from ${{ steps.api.outputs.url }}/v1/catalog/capabilities (`scripts/gen_capabilities.py`), with their CHANGELOG entry, the public API reports and the version the release gate asks for (${{ steps.refresh.outputs.version }}).
 
             Opened by the [API sync workflow](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}), which also approves CI (with the staging contract) on it. Merge it once the API change it follows is in production.
       - name: Approve the CI run of the PR (GitHub holds runs of PRs opened with GITHUB_TOKEN for approval)
