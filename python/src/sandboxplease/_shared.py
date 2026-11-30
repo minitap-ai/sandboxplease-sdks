@@ -17,8 +17,10 @@ from ._types import (
     DeviceRequest,
     ExecResult,
     GpuRequest,
-    NetworkPolicy,
     ProviderPreferences,
+)
+from ._wire import (
+    NetworkPolicy,
 )
 
 DEFAULT_BASE_URL = "https://api.sandboxplease.com"

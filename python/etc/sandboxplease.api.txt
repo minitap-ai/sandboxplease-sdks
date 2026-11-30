@@ -412,30 +412,10 @@ RETRYABLE_STATUS = frozenset({408, 429, 500, 502, 503, 504})
 USER_AGENT = f"sandboxplease-python/{version('sandboxplease')}"
 AnyExecOptions = ExecProviderOptions | dict[str, dict[str, Any]]
 AnyProviderOptions = ProviderOptions | dict[str, dict[str, Any]]
-class BaseImage(TypedDict)
-BaseImage.expected_verify_output: str
-BaseImage.image: str
-BaseImage.providers: list[BaseImageProvider]
-BaseImage.version: str
-class BaseImageProvider(TypedDict)
-BaseImageProvider.available: bool
-BaseImageProvider.bootstrap_s: float | None
-BaseImageProvider.id: str
-BaseImageProvider.name: str
-BaseImageProvider.verified_at: str | None
-BaseImageProvider.verify_output: str | None
-BaseImageProvider.via: str
 class BlaxelOptions(TypedDict)
 BlaxelOptions.metadata: dict[str, Any]
 BlaxelOptions.spec: dict[str, Any]
 BlaxelOptions.template: str
-Catalog = dict[str, Any]
-class CatalogDevice(TypedDict)
-CatalogDevice.availability: Literal['available', 'coming_soon']
-CatalogDevice.kind: DeviceKind
-CatalogDevice.label: str
-CatalogDevice.os: str
-CatalogDevice.price_per_minute: float | None
 class CodeSandboxOptions(TypedDict)
 CodeSandboxOptions.description: str
 CodeSandboxOptions.start: dict[str, Any]
@@ -451,11 +431,6 @@ DaytonaOptions.network_policy: dict[str, Any]
 DaytonaOptions.region_id: str
 DaytonaOptions.template: str
 DaytonaOptions.volumes: list[dict[str, Any]]
-class Device(_DeviceRequired)
-Device.id: str
-Device.model: str
-Device.os_version: str
-DeviceKind = Literal['android_phone', 'android_tablet', 'ios_simulator', 'ipad', 'apple_watch', 'iphone_duo', 'android_physical', 'android_tv', 'iphone_physical']
 class DeviceRequest(_DeviceRequired)
 DeviceRequest.os_version: str
 class E2BOptions(TypedDict)
@@ -472,33 +447,11 @@ def ExecResult.__init__(self, stdout: str, stderr: str, exit_code: int) -> None
 ExecResult.exit_code: int
 ExecResult.stderr: str
 ExecResult.stdout: str
-Fallback = TypedDict('Fallback', {'from': str, 'reason': FallbackReason, 'message': str})
-FallbackReason = Literal['network_policy_unsupported', 'no_internet', 'unsupported_feature', 'region', 'size', 'base_image_unavailable', 'no_credentials', 'unpriced', 'byok_only', 'low_funds', 'unhealthy', 'key_policy', 'private_template', 'insufficient_balance', 'ignored', 'plan_limit', 'rate_limited', 'auth_refused', 'no_capacity', 'timeout', 'unreachable', 'provider_error', 'adapter_error', 'unavailable']
 Feature = Literal['pause', 'ports', 'fork', 'snapshot', 'custom_image', 'mobile_devices', 'internet', 'registries']
-class FileEntry(TypedDict)
-FileEntry.name: str
-FileEntry.path: str
-FileEntry.type: Literal['file', 'dir']
-class Gpu(TypedDict)
-Gpu.count: int
-Gpu.type: str
-Gpu.vram_gb: float
 class GpuRequest(TypedDict)
 GpuRequest.count: int
 GpuRequest.min_vram_gb: float
 GpuRequest.type: str
-class KeyInfo(TypedDict)
-KeyInfo.balance_usd: float
-KeyInfo.credit_limit_usd: float | None
-KeyInfo.limit_remaining_usd: float | None
-KeyInfo.limit_reset: str | None
-KeyInfo.name: str
-KeyInfo.usage_usd: float
-class KillAllResult(TypedDict)
-KillAllResult.killed: int
-KillAllResult.killed_ids: list[str]
-KillAllResult.pending: int
-KillAllResult.pending_ids: list[str]
 class ModalOptions(TypedDict)
 ModalOptions.blockNetwork: bool
 ModalOptions.encryptedPorts: list[int]
@@ -506,9 +459,6 @@ ModalOptions.regions: list[str]
 ModalOptions.template: str
 ModalOptions.volumes: dict[str, str]
 ModalOptions.workdir: str
-class NetworkAllow(TypedDict)
-NetworkAllow.allow: list[str]
-NetworkPolicy = Union[Literal['allow-all', 'deny-all'], NetworkAllow]
 class NorthflankOptions(TypedDict)
 NorthflankOptions.deployment: dict[str, Any]
 NorthflankOptions.description: str
@@ -533,6 +483,168 @@ ProviderPreferences.order: list[str]
 ProviderPreferences.region: Region
 ProviderPreferences.require: list[RequireName] | CapabilityRequirements
 ProviderPreferences.sort: Literal['price', 'latency']
+class SpritesOptions(TypedDict)
+SpritesOptions.url_settings: dict[str, str]
+class VercelExecOptions(TypedDict)
+VercelExecOptions.sudo: bool
+class VercelOptions(TypedDict)
+VercelOptions.networkPolicy: dict[str, Any]
+VercelOptions.ports: list[int]
+VercelOptions.region: str
+VercelOptions.source: dict[str, Any]
+VercelOptions.template: str
+class Attempt(TypedDict)
+Attempt.error: NotRequired[str]
+Attempt.latency_ms: int
+Attempt.ok: bool
+Attempt.provider: str
+Attempt.reason: NotRequired[FallbackReason]
+class BaseImage(TypedDict)
+BaseImage.expected_verify_output: str
+BaseImage.image: str
+BaseImage.providers: list[BaseImageProvider]
+BaseImage.version: str
+class BaseImageProvider(TypedDict)
+BaseImageProvider.available: bool
+BaseImageProvider.bootstrap_s: int | None
+BaseImageProvider.differs: list[str]
+BaseImageProvider.id: str
+BaseImageProvider.name: str
+BaseImageProvider.verified_at: str | None
+BaseImageProvider.verify_output: str | None
+BaseImageProvider.via: str | None
+Billing = Literal['credits', 'byok']
+class Bundled(TypedDict)
+Bundled.memory_gb: float
+Bundled.price_per_hour: float
+Bundled.vcpu: float
+class Catalog(TypedDict)
+Catalog.devices: list[CatalogDevice]
+Catalog.devices_live: bool
+Catalog.not_supported: list[NotSupportedItem]
+Catalog.providers: list[CatalogProvider]
+class CatalogAccess(TypedDict)
+CatalogAccess.message: str | None
+CatalogAccess.status: Literal['credits', 'own_key', 'byok_only', 'credits_paused', 'unavailable', 'hidden']
+CatalogAccess.unlock: QuoteUnlock | None
+class CatalogBaseImage(TypedDict)
+CatalogBaseImage.available: bool
+CatalogBaseImage.bootstrap_s: int | None
+CatalogBaseImage.differs: list[str]
+CatalogBaseImage.verified_at: str | None
+CatalogBaseImage.via: str | None
+class CatalogDevice(TypedDict)
+CatalogDevice.availability: Literal['available', 'coming_soon']
+CatalogDevice.kind: DeviceKind
+CatalogDevice.label: str
+CatalogDevice.os: str
+CatalogDevice.price_per_minute: float | None
+class CatalogGpu(TypedDict)
+CatalogGpu.bundled: Bundled | None
+CatalogGpu.max_count: int
+CatalogGpu.price_per_gpu_hour: float
+CatalogGpu.source: str
+CatalogGpu.type: str
+CatalogGpu.vram_gb: float
+class CatalogProvider(TypedDict)
+CatalogProvider.access: CatalogAccess
+CatalogProvider.availability: Literal['credits', 'byok_only']
+CatalogProvider.base_image: CatalogBaseImage
+CatalogProvider.beta: bool
+CatalogProvider.billed_per: QuoteBilledPer
+CatalogProvider.byok_only: bool
+CatalogProvider.byok_options: list[str]
+CatalogProvider.capabilities: CatalogCapabilities
+CatalogProvider.cold_start_basis: Literal['benchmark', 'probes'] | None
+CatalogProvider.cold_start_p50_ms: int | None
+CatalogProvider.cold_start_p95_ms: int | None
+CatalogProvider.cold_start_samples: int
+CatalogProvider.cold_start_sources: ColdStartSources
+CatalogProvider.credits_paused: CreditsPaused | None
+CatalogProvider.description: str
+CatalogProvider.features: list[Literal['pause', 'ports', 'fork', 'snapshot', 'custom_image']]
+CatalogProvider.gpus: list[CatalogGpu]
+CatalogProvider.id: str
+CatalogProvider.isolation: Literal['microvm', 'gvisor', 'container']
+CatalogProvider.list_price: ListPrice | None
+CatalogProvider.max_lifetime_on_our_plan: bool
+CatalogProvider.max_lifetime_s: int
+CatalogProvider.name: str
+CatalogProvider.network: ProviderNetwork
+CatalogProvider.new: bool
+CatalogProvider.own_sizes: bool
+CatalogProvider.proven_at: str | None
+CatalogProvider.regions: list[str]
+CatalogProvider.security: dict[str, Any] | None
+CatalogProvider.sizes: list[CatalogSize]
+CatalogProvider.statement: dict[str, Any] | None
+CatalogProvider.unmetered_charges: list[str]
+CatalogProvider.upcoming_sizes: list[UpcomingSize]
+CatalogProvider.uptime_30d: float | None
+CatalogProvider.verified_at: str | None
+CatalogProvider.website: str
+class CatalogSize(TypedDict)
+CatalogSize.byok_only: bool
+CatalogSize.cpu: float
+CatalogSize.generic: list[str]
+CatalogSize.memory_gb: float
+CatalogSize.name: str
+CatalogSize.price_per_hour: float | None
+CatalogSize.verified: bool
+class ColdStartSources(TypedDict)
+ColdStartSources.probes: int
+ColdStartSources.traffic: int
+class CreditsPaused(TypedDict)
+CreditsPaused.reason: str
+class Device(TypedDict)
+Device.id: NotRequired[str]
+Device.kind: DeviceKind
+Device.model: NotRequired[str]
+Device.os_version: NotRequired[str]
+DeviceKind = Literal['android_phone', 'android_tablet', 'ios_simulator', 'ipad', 'apple_watch', 'iphone_duo', 'android_physical', 'android_tv', 'iphone_physical']
+Fallback = TypedDict('Fallback', {'from': str, 'reason': FallbackReason, 'message': str})
+FallbackReason = Literal['network_policy_unsupported', 'no_internet', 'unsupported_feature', 'region', 'size', 'base_image_unavailable', 'no_credentials', 'unpriced', 'byok_only', 'low_funds', 'unhealthy', 'key_policy', 'private_template', 'insufficient_balance', 'ignored', 'plan_limit', 'rate_limited', 'auth_refused', 'no_capacity', 'timeout', 'unreachable', 'provider_error', 'adapter_error', 'unavailable']
+class FileEntry(TypedDict)
+FileEntry.name: str
+FileEntry.path: str
+FileEntry.type: Literal['file', 'dir']
+class Gpu(TypedDict)
+Gpu.count: int
+Gpu.type: str
+Gpu.vram_gb: float
+class KeyInfo(TypedDict)
+KeyInfo.balance_usd: float
+KeyInfo.credit_limit_usd: float | None
+KeyInfo.limit_remaining_usd: float | None
+KeyInfo.limit_reset: str | None
+KeyInfo.name: str
+KeyInfo.usage_usd: float
+class KillAllResult(TypedDict)
+KillAllResult.killed: int
+KillAllResult.killed_ids: list[str]
+KillAllResult.pending: int
+KillAllResult.pending_ids: list[str]
+class ListPrice(TypedDict)
+ListPrice.currency: Literal['EUR']
+ListPrice.per_gb_hour: float
+ListPrice.per_vcpu_hour: float
+ListPrice.usd_per_eur: float
+class NetworkAllow(TypedDict)
+NetworkAllow.allow: list[str]
+NetworkPolicy = Literal['allow-all', 'deny-all'] | NetworkAllow
+class NotSupportedItem(TypedDict)
+NotSupportedItem.availability: Literal['not_supported']
+NotSupportedItem.description: str
+NotSupportedItem.id: str
+NotSupportedItem.name: str
+NotSupportedItem.website: str
+class ProviderNetwork(TypedDict)
+ProviderNetwork.allow_cidrs: bool
+ProviderNetwork.allow_domains: bool
+ProviderNetwork.allowlist: bool
+ProviderNetwork.checked_at: str | None
+ProviderNetwork.internet: Literal['open', 'developer', 'registries', 'none'] | None
+ProviderNetwork.lockdown: bool
 class ProviderTemplates(TypedDict)
 ProviderTemplates.any_image: bool
 ProviderTemplates.id: str
@@ -548,25 +660,21 @@ QuoteBilledPer.increment_s: int
 QuoteBilledPer.minimum_s: int
 class QuoteCandidate(TypedDict)
 QuoteCandidate.billed_per: QuoteBilledPer
-QuoteCandidate.billing: Literal['credits', 'byok']
+QuoteCandidate.billing: Billing
 QuoteCandidate.cold_start_p50_ms: int | None
 QuoteCandidate.estimate: QuoteEstimate | None
-QuoteCandidate.gpu: QuoteGpu | None
+QuoteCandidate.gpu: Gpu | None
 QuoteCandidate.lifetime_s: int
 QuoteCandidate.name: str
 QuoteCandidate.price_per_hour: QuotePrice
 QuoteCandidate.provider: str
 QuoteCandidate.region: Region | None
 QuoteCandidate.sandbox: str
-QuoteCandidate.size: QuoteSize
+QuoteCandidate.size: SandboxSize
 QuoteCandidate.unmetered_charges: list[str]
 class QuoteEstimate(TypedDict)
 QuoteEstimate.cost: float
 QuoteEstimate.duration_s: int
-class QuoteGpu(TypedDict)
-QuoteGpu.count: int
-QuoteGpu.type: str
-QuoteGpu.vram_gb: float
 class QuoteLimit(TypedDict)
 QuoteLimit.code: str | None
 QuoteLimit.lift: str
@@ -578,10 +686,6 @@ QuotePrice.compute: float
 QuotePrice.devices: float
 QuotePrice.gpu: float
 QuotePrice.total: float
-class QuoteSize(TypedDict)
-QuoteSize.cpu: float
-QuoteSize.memory_gb: float
-QuoteSize.name: str
 class QuoteSkip(TypedDict)
 QuoteSkip.message: str
 QuoteSkip.name: str
@@ -590,13 +694,43 @@ QuoteSkip.reason: str
 QuoteSkip.unlock: QuoteUnlock | None
 QuoteUnlock = Literal['own_key', 'enablement', 'credits_paused', 'unhealthy', 'balance', 'key_policy']
 Region = Literal['eu', 'us']
-SandboxInfo = dict[str, Any]
+class SandboxInfo(TypedDict)
+SandboxInfo.attempts: NotRequired[list[Attempt]]
+SandboxInfo.billing: Billing
+SandboxInfo.cold_start_ms: int
+SandboxInfo.cost: float
+SandboxInfo.device_cost: float
+SandboxInfo.device_price_per_minute: float
+SandboxInfo.devices: list[Device]
+SandboxInfo.end_reason: str | None
+SandboxInfo.ended_at: str | None
+SandboxInfo.expires_at: str
+SandboxInfo.fallback: Fallback | None
+SandboxInfo.from_snapshot: str | None
+SandboxInfo.gpu: Gpu | None
+SandboxInfo.id: str
+SandboxInfo.idle_timeout: int | None
+SandboxInfo.network: NetworkPolicy | None
+SandboxInfo.price_per_hour: float
+SandboxInfo.provider: str
+SandboxInfo.provider_metadata: dict[str, Any]
+SandboxInfo.provider_sandbox_id: str
+SandboxInfo.region: Region | None
+SandboxInfo.sandbox: str
+SandboxInfo.size: SandboxSize
+SandboxInfo.skipped: NotRequired[list[Skipped]]
+SandboxInfo.started_at: str
+SandboxInfo.status: Literal['running', 'paused', 'killed']
 class SandboxSize(TypedDict)
 SandboxSize.cpu: float
 SandboxSize.memory_gb: float
 SandboxSize.name: str
+SizeName = Literal['small', 'standard', 'large']
+class Skipped(TypedDict)
+Skipped.provider: str
+Skipped.reason: str
 class Snapshot(TypedDict)
-Snapshot.billing: Literal['credits', 'byok']
+Snapshot.billing: Billing
 Snapshot.created_at: str
 Snapshot.deleted_at: str | None
 Snapshot.expires_at: str
@@ -605,12 +739,14 @@ Snapshot.kind: Literal['fork', 'snapshot']
 Snapshot.provider: str
 Snapshot.region: Region | None
 Snapshot.sandbox_id: str
-Snapshot.size: SandboxSize
+Snapshot.size: SnapshotSize
 Snapshot.size_bytes: int | None
 Snapshot.status: Literal['ready', 'expired', 'deleted']
 Snapshot.storage_cost: float
-class SpritesOptions(TypedDict)
-SpritesOptions.url_settings: dict[str, str]
+class SnapshotSize(TypedDict)
+SnapshotSize.cpu: float
+SnapshotSize.memory_gb: float
+SnapshotSize.name: SizeName | Literal['custom']
 class Template(TypedDict)
 Template.name: str
 Template.provider: str
@@ -618,18 +754,15 @@ Template.size: TemplateSize | None
 Template.source: Literal['sandboxplease', 'public', 'yours']
 Template.tools: list[str]
 Template.updated_at: str | None
-Template.usable_on: list[Literal['credits', 'byok']]
+Template.usable_on: list[Billing]
 class TemplateList(TypedDict)
 TemplateList.data: list[Template]
 TemplateList.providers: list[ProviderTemplates]
 class TemplateSize(TypedDict)
 TemplateSize.cpu: float
 TemplateSize.memory_gb: float
-class VercelExecOptions(TypedDict)
-VercelExecOptions.sudo: bool
-class VercelOptions(TypedDict)
-VercelOptions.networkPolicy: dict[str, Any]
-VercelOptions.ports: list[int]
-VercelOptions.region: str
-VercelOptions.source: dict[str, Any]
-VercelOptions.template: str
+class UpcomingSize(TypedDict)
+UpcomingSize.cpu: float
+UpcomingSize.memory_gb: float
+UpcomingSize.name: str
+UpcomingSize.price_per_hour: float
