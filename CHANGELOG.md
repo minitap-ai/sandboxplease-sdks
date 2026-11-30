@@ -6,6 +6,9 @@ the new version.
 
 ## Unreleased
 
+- Response types are generated from the API's OpenAPI spec (`/v1/openapi.json`) and list every field the API returns.
+  Python: `SandboxInfo` and `Catalog` are typed dicts instead of `dict[str, Any]`. `ProviderNetwork.internet` can be
+  `"developer"`, and `BaseImage` providers say what `differs` from sandboxplease/base.
 - `sp.templates.list({ provider })` / `sp.templates.list(provider=...)` lists the templates each provider takes:
   sandboxplease/base, the provider's public templates, and with your own provider key the ones your account built.
 
