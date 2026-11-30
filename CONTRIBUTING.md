@@ -69,12 +69,24 @@ runs the contract suites against the staging API on `main`, nightly, and on the 
 
 ## Pull requests generated from the API
 
-The capability types (`typescript/src/capabilities.ts`, `python/src/sandboxplease/_capabilities.py`) are generated from
-the API's catalog. Do not edit them by hand. The [API sync workflow](.github/workflows/api-sync.yml) regenerates them
-every day and after each API deploy, from the staging API (production when staging does not answer). When anything
-changed, it opens or updates a single pull request from the `bot/api-sync` branch, labelled `api-sync`, with:
+The API publishes an OpenAPI 3.1 spec at `/v1/openapi.json`, and both SDKs take their wire types from it. `openapi.json`
+at the root is the copy they are generated from:
 
-- the regenerated types and the refreshed public API reports,
+- the response types: `typescript/src/wire.ts` (`pnpm run types`, with `openapi-typescript`) and
+  `python/src/sandboxplease/_wire.py` (`uv run python scripts/gen_types.py`, with `datamodel-code-generator`, as
+  `TypedDict`s). Each generator lists the spec schemas it exports and the SDK name they get.
+- the capability types: `typescript/src/capabilities.ts` and `python/src/sandboxplease/_capabilities.py`
+  (`python3 scripts/gen_capabilities.py`), from `/v1/catalog/capabilities`, which types every capability's value.
+
+Do not edit generated files by hand; CI fails when one no longer matches `openapi.json`. Request parameters
+(`CreateSandboxParams`, `ExecOptions`, keyword arguments in Python), `ExecResult`, streaming, retries and errors are
+the hand-written layer on top.
+
+The [API sync workflow](.github/workflows/api-sync.yml) downloads the spec and regenerates everything every day and after
+each API deploy, from the staging API (production when staging does not answer). When anything changed, it opens or
+updates a single pull request from the `bot/api-sync` branch, labelled `api-sync`, with:
+
+- `openapi.json`, the regenerated types and the refreshed public API reports,
 - a line under `## Unreleased` in `CHANGELOG.md`,
 - the version the release gate asks for (`python3 scripts/release_gate.py bump`).
 
@@ -82,12 +94,15 @@ It then approves the CI run of that pull request (GitHub holds runs of bot-opene
 the staging contract. A maintainer merges it once the API change it follows is in
 production. A newer API change updates the same pull request rather than opening another.
 
-To regenerate locally, run `python3 scripts/gen_capabilities.py --changelog` and refresh both API reports.
+To regenerate locally: `curl -o openapi.json https://api.staging.sandboxplease.com/v1/openapi.json`, then
+`pnpm run types` in `typescript/`, `uv run python scripts/gen_types.py` in `python/`,
+`python3 scripts/gen_capabilities.py --changelog`, and refresh both API reports.
 
 ## Proposing changes
 
 - Bugs and feature requests: open an issue with the templates. For a capability or field the API has but the SDKs lack,
-  say which; the API sync covers capability names, everything else lands by hand in both SDKs.
+  say which; the API sync covers response fields and capabilities, new endpoints and parameters land by hand in both
+  SDKs.
 - Code: fork, branch, and open a pull request against `main`. CI runs on forks without any secret; maintainers run the
   integration suites before merging.
 - Behavior of the API itself (pricing, providers, limits) is not in this repository: tell us through
