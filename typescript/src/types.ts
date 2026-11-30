@@ -138,8 +138,8 @@ export interface CreateSandboxParams {
    * Cloud mobile devices attached to the sandbox, driven from inside it with miniSandbox's device tool. At most 3 per
    * sandbox (more throws `InvalidRequestError` with code `too_many_devices`) and 10 attached at once per workspace
    * (more throws `DeviceLimitError`, also on `resume()`); contact support for more. Only miniSandbox sandboxes take
-   * devices: the sandbox runs on `minisandbox`, and naming another provider throws `InvalidRequestError`. Private
-   * beta: throws `FeatureNotLiveError` until your account is in.
+   * devices: the sandbox runs on `minisandbox`, and naming another provider throws `InvalidRequestError`. A
+   * coming-soon kind throws `FeatureNotLiveError`.
    */
   devices?: DeviceRequest[];
   /**

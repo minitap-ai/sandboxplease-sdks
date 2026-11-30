@@ -122,7 +122,7 @@ Copies run on the snapshot's provider, size and region, with no fallback. `sp.sn
 `sp.snapshots.get(snapshot_id)` read them back; a snapshot expires after 7 days. With `AsyncSandboxPlease`, run the
 copies with `asyncio.gather`.
 
-## Mobile devices (private beta)
+## Mobile devices
 
 Attach cloud devices to a miniSandbox sandbox (the only provider that takes them). Your agent drives them from inside
 the sandbox with miniSandbox's device tool, documented by miniSandbox. Kinds: `android_phone`, `android_tablet`, `ios_simulator` (an iPhone), `ipad`, `apple_watch` and
@@ -134,7 +134,7 @@ with sp.sandboxes.create(devices=[{"kind": "android_phone", "os_version": "15"}]
     print(sbx.provider, sbx.devices)  # minisandbox [{'id': ..., 'kind': 'android_phone', 'os_version': '15'}]
 ```
 
-Until your account is in the beta, create raises `FeatureNotLiveError` and records your interest. Pausing
+Asking for a coming-soon kind raises `FeatureNotLiveError` and records your interest. Pausing
 the sandbox releases its devices and stops their billing; resuming boots new devices of the same kinds, so reinstall
 the app after a resume. Guide: https://sandboxplease.com/docs/mobile-devices
 

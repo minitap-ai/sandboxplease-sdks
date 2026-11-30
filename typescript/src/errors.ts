@@ -111,7 +111,7 @@ export class KeyLimitError extends InsufficientCreditsError {
   }
 }
 
-/** The feature is in private beta and not open to this account yet, e.g. mobile devices. Your interest is recorded. */
+/** The feature is not open yet, e.g. a coming-soon device kind. Your interest is recorded. */
 export class FeatureNotLiveError extends SandboxPleaseError {
   override name = "FeatureNotLiveError";
   /** The gated feature, e.g. `"mobile_devices"`. */
