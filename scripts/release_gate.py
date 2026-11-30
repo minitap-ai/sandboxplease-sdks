@@ -60,7 +60,12 @@ def versions() -> dict[str, str]:
         "typescript/package.json": package,
         "typescript/src/version.ts": constant.group(1) if constant else "?",
         "python/pyproject.toml": pyproject.group(1) if pyproject else "?",
-    }
+    } | {path: locked_version(path) for path in LOCK_FILES if (ROOT / path).exists()}
+
+
+def locked_version(path: str) -> str:
+    found = re.search(r'^name = "sandboxplease"\nversion = "([^"]+)"', (ROOT / path).read_text(), re.M)
+    return found.group(1) if found else "?"
 
 
 def report_change(old: str, new: str) -> str:
@@ -126,12 +131,18 @@ VERSION_FILES = {
     "typescript/src/version.ts": r'(VERSION = ")[^"]+(")',
     "python/pyproject.toml": r'^(version = ")[^"]+(")',
 }
+# uv records the editable SDK's version in these locks, and `uv sync --locked` refuses a lock that disagrees with it.
+LOCKED_SDK = r'^(name = "sandboxplease"\nversion = ")[^"]+(")'
+LOCK_FILES = ("python/uv.lock", "examples/python/uv.lock")
 
 
 def set_version(version: str) -> None:
     for path, pattern in VERSION_FILES.items():
         file = ROOT / path
         file.write_text(re.sub(pattern, rf"\g<1>{version}\g<2>", file.read_text(), count=1, flags=re.M))
+    for path in LOCK_FILES:
+        if (file := ROOT / path).exists():
+            file.write_text(re.sub(LOCKED_SDK, rf"\g<1>{version}\g<2>", file.read_text(), count=1, flags=re.M))
 
 
 def prepare(version: str) -> None:
@@ -159,7 +170,7 @@ def check(base: str) -> list[str]:
     found = versions()
     if len(set(found.values())) != 1:
         listed = ", ".join(f"{path} {v}" for path, v in found.items())
-        errors.append(f"Both SDKs ship one version, found {listed}. Set the same version in all three.")
+        errors.append(f"Both SDKs ship one version, found {listed}. Set the same version in all of them.")
 
     if changed(base, *SOURCES) and not changed(base, "CHANGELOG.md") and os.environ.get("SKIP_CHANGELOG") != "1":
         errors.append(
