@@ -11,4 +11,6 @@ trap 'git -C "$repo" worktree remove --force "$old" >/dev/null 2>&1 || true' EXI
 
 echo "Released SDK under test: $ref ($(git -C "$repo" rev-parse --short "$ref"))"
 git -C "$repo" worktree add --detach "$old" "$ref" >/dev/null
+# v0.2.0 shipped an examples lock still recording 0.1.0; the release gate now refuses that, older tags keep it.
+for project in python examples/python; do (cd "$old/$project" && uv lock --quiet); done
 SKIP_CAPABILITY_DRIFT=1 "$here/integration.sh" "$old"
