@@ -31,6 +31,20 @@ jobs:
             exit 1
           fi
 
+  vendor-name:
+    name: nothing names the mobile device vendor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/vendor_name.py $BASE
+
   typescript:
     runs-on: ubuntu-latest
     defaults:
