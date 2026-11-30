@@ -115,7 +115,7 @@ class PermissionDeniedError(SandboxPleaseError):
 
 
 class FeatureNotLiveError(SandboxPleaseError):
-    """The feature, e.g. mobile devices, is in private beta and not open to this account yet. Interest is recorded."""
+    """The feature, e.g. a coming-soon device kind, is not open yet. Interest is recorded."""
 
     @property
     def feature(self) -> str | None:
