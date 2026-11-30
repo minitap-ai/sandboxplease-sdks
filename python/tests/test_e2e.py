@@ -72,7 +72,7 @@ def test_falls_back_past_a_provider_lacking_a_required_feature_or_reports_why_no
 def test_routes_on_capability_values_and_minimums_naming_the_one_a_provider_misses(sp: SandboxPlease):
     with sp.sandboxes.create(provider={"require": {"pause": True, "isolation": "microvm"}}) as sbx:
         facts = next(p for p in sp.catalog()["providers"] if p["id"] == sbx.provider)["capabilities"]
-        assert (facts["pause"]["value"], facts["isolation"]["value"]) == (True, "microvm")
+        assert (facts["pause"].get("value"), facts["isolation"].get("value")) == (True, "microvm")
 
     with pytest.raises(NoEligibleProviderError) as exc:
         sp.sandboxes.create(provider={"only": ["e2b"], "require": {"vcpu": 1000}, "allow_fallbacks": False})
@@ -90,6 +90,7 @@ def test_attaches_gpus_on_a_provider_offering_them_and_prices_them_in(sp: Sandbo
     with sp.sandboxes.create(gpu={"type": "T4", "count": 2}, provider={"only": [provider["id"]]}) as sbx:
         assert sbx.gpu == {"type": "T4", "count": 2, "vram_gb": offer["vram_gb"]}
         size = next(s["price_per_hour"] for s in provider["sizes"] if s["name"] == "standard")
+        assert size is not None
         bundled = offer.get("bundled")
         per_gpu = offer["price_per_gpu_hour"] + (bundled["price_per_hour"] if bundled else 0)
         assert sbx.price_per_hour == pytest.approx((0 if bundled else size) + 2 * per_gpu)

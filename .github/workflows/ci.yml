@@ -77,6 +77,8 @@ jobs:
           uvx pip-audit==2.9.0 --strict --disable-pip -r "$RUNNER_TEMP/requirements.txt"
       - run: uv run ruff format --check .
       - run: uv run ruff check .
+      - name: Response types match openapi.json (regenerate with `uv run python scripts/gen_types.py`)
+        run: uv run python scripts/gen_types.py --check
       - run: uv run pyright
       - run: uv run pytest
       - run: uv build
