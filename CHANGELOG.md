@@ -6,6 +6,8 @@ the new version.
 
 ## Unreleased
 
+- Capability types follow the API catalog: updated values and descriptions.
+
 ## 0.1.0 (2026-11-28)
 
 - SDK configuration uses `SANDBOXPLEASE_API_KEY` and `SANDBOXPLEASE_BASE_URL`.

@@ -491,5 +491,3 @@ class CatalogCapabilities(TypedDict):
     egress_price: CapabilityFact
     spot: CapabilityFact
     free_tier: CapabilityFact
-
-# stale
