@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   regenerate:
-    if: github.repository == 'minitap-ai/sandboxplease-sdks' && github.ref == 'refs/heads/main'
+    if: github.repository == 'minitap-ai/sandboxplease-sdks' && github.ref == 'refs/heads/test/api-sync'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -67,7 +67,7 @@ jobs:
       - id: pr
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
-          branch: bot/api-sync
+          branch: bot/api-sync-test
           delete-branch: true
           commit-message: "feat: capability types follow the API catalog"
           title: "feat: capability types follow the API catalog"
@@ -80,4 +80,4 @@ jobs:
         if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run ci.yml --ref bot/api-sync
+        run: gh workflow run ci.yml --ref bot/api-sync-test
