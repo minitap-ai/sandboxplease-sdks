@@ -62,12 +62,37 @@ shell and, for a compatible API at a different base URL, set `SANDBOXPLEASE_BASE
 (cd python && uv run --locked pytest tests/test_contract.py)
 ```
 
-Maintainers also run broader end-to-end tests against simulated providers before release.
+`scripts/integration.sh` runs both SDKs' e2e and contract suites and the examples against any API you point it at
+(its header lists the variables). The API repository runs it before every API change merges, against the last released
+SDK (`scripts/compat.sh`) and nightly against `main`, so an API change cannot break the published SDKs unnoticed. CI
+runs the contract suites against the staging API on `main`, nightly, and on the API sync pull request.
+
+## Pull requests generated from the API
+
+The capability types (`typescript/src/capabilities.ts`, `python/src/sandboxplease/_capabilities.py`) are generated from
+the API's catalog. Do not edit them by hand. The [API sync workflow](.github/workflows/api-sync.yml) regenerates them
+every day and after each API deploy, from the staging API (production when staging does not answer). When anything
+changed, it opens or updates a single pull request from the `bot/api-sync` branch, labelled `api-sync`, with:
+
+- the regenerated types and the refreshed public API reports,
+- a line under `## Unreleased` in `CHANGELOG.md`,
+- the version the release gate asks for (`python3 scripts/release_gate.py bump`).
+
+It then starts CI and the staging contract on that branch. A maintainer merges it once the API change it follows is in
+production. A newer API change updates the same pull request rather than opening another.
+
+To regenerate locally, run `python3 scripts/gen_capabilities.py --changelog` and refresh both API reports.
+
+## Proposing changes
+
+- Bugs and feature requests: open an issue with the templates. For a capability or field the API has but the SDKs lack,
+  say which; the API sync covers capability names, everything else lands by hand in both SDKs.
+- Code: fork, branch, and open a pull request against `main`. CI runs on forks without any secret; maintainers run the
+  integration suites before merging.
+- Behavior of the API itself (pricing, providers, limits) is not in this repository: tell us through
+  [support](https://sandboxplease.com/support).
 
 ## Public API and versions
-
-To regenerate capability types from the public catalog, run `python3 scripts/gen_capabilities.py --changelog`
-and refresh both API reports.
 
 Other code depends on these SDKs, so CI guards what users see:
 
