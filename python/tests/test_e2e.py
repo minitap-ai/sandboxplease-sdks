@@ -12,11 +12,11 @@ from sandboxplease import (
     SandboxPlease,
 )
 
-# Runs against a local API started with SANDBOXPLEASE_FAKE_PROVIDERS=1; keys come from scripts/e2e-keys.sh.
+# Runs against a local API with simulated providers; scripts/integration.sh documents the environment.
 BASE_URL = os.environ.get("SANDBOXPLEASE_BASE_URL")
 pytestmark = pytest.mark.skipif(
     not BASE_URL or os.environ.get("SANDBOXPLEASE_E2E_FAKE") != "1",
-    reason="needs a local API with fake providers (scripts/e2e-keys.sh sets SANDBOXPLEASE_E2E_FAKE=1)",
+    reason="needs a local API with fake providers and SANDBOXPLEASE_E2E_FAKE=1, see scripts/integration.sh",
 )
 
 

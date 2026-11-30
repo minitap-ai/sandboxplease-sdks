@@ -7,7 +7,7 @@ import {
   SandboxPlease,
 } from "../src/index.js";
 
-// Runs against a local API started with SANDBOXPLEASE_FAKE_PROVIDERS=1; keys come from scripts/e2e-keys.sh.
+// Runs against a local API with simulated providers; scripts/integration.sh documents the environment.
 const baseURL = process.env.SANDBOXPLEASE_BASE_URL;
 
 describe.skipIf(!baseURL || process.env.SANDBOXPLEASE_E2E_FAKE !== "1")("e2e against fake providers", () => {
