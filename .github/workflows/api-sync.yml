@@ -75,9 +75,20 @@ jobs:
           body: |
             `scripts/gen_capabilities.py` regenerated the capability types from ${{ steps.api.outputs.url }}/v1/catalog/capabilities, with their CHANGELOG entry, the public API reports and the version the release gate asks for (${{ steps.refresh.outputs.version }}).
 
-            Opened by the [API sync workflow](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}), which also starts CI and the staging contract on this branch. Merge it once the API change it follows is in production.
-      - name: Run CI on the PR (PRs opened with GITHUB_TOKEN start no workflow themselves)
+            Opened by the [API sync workflow](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}), which also approves CI (with the staging contract) on it. Merge it once the API change it follows is in production.
+      - name: Approve the CI run of the PR (GitHub holds runs of PRs opened with GITHUB_TOKEN for approval)
         if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run ci.yml --ref bot/api-sync
+          SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+        run: |
+          for _ in $(seq 24); do
+            run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --event pull_request --commit "$SHA" --json databaseId,conclusion -q '.[] | select(.conclusion == "action_required") | .databaseId' | head -1)
+            [ -n "$run" ] && break
+            sleep 5
+          done
+          if [ -z "$run" ]; then
+            echo "::warning::No CI run held for approval on $SHA: check that CI runs on the PR."
+            exit 0
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/approve"

@@ -7,7 +7,6 @@ on:
     branches: [main]
   schedule:
     - cron: "17 4 * * *"
-  # The API sync workflow starts CI this way on its pull request (a PR opened with GITHUB_TOKEN starts no workflow).
   workflow_dispatch:
 
 # A new push to a PR cancels its previous CI. main never cancels.
@@ -148,17 +147,13 @@ jobs:
           done
 
   release-gate:
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - id: base
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-        run: echo "sha=${PR_BASE:-$(git merge-base origin/main HEAD)}" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - run: uv sync --locked --project python
       - run: uv run --project python ruff format --check scripts
@@ -167,12 +162,14 @@ jobs:
       - name: One version, a CHANGELOG entry, and a semver bump matching the API change
         env:
           SKIP_CHANGELOG: ${{ contains(github.event.pull_request.labels.*.name, 'no-changelog') && '1' || '0' }}
-        run: uv run --project python python scripts/release_gate.py check --base ${{ steps.base.outputs.sha }}
+        run: uv run --project python python scripts/release_gate.py check --base ${{ github.event.pull_request.base.sha }}
 
   contract:
     name: contract (staging API, real provider)
-    # Never on pull_request: fork PRs get no secrets, and maintainers' PRs run it on main and nightly.
-    if: github.repository == 'minitap-ai/sandboxplease-sdks' && github.event_name != 'pull_request'
+    # On pull requests only for the API sync's own branch: other PRs, forks included, never get the staging key.
+    if: >-
+      github.repository == 'minitap-ai/sandboxplease-sdks' && (github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'bot/api-sync'))
     runs-on: ubuntu-latest
     env:
       SANDBOXPLEASE_BASE_URL: https://api.staging.sandboxplease.com
