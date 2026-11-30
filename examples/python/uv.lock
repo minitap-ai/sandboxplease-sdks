@@ -1671,17 +1671,22 @@ wheels = [
 
 [[package]]
 name = "sandboxplease"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "../../python" }
 dependencies = [
     { name = "httpx" },
+    { name = "typing-extensions" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "httpx", specifier = ">=0.27" }]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "typing-extensions", specifier = ">=4.7" },
+]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "datamodel-code-generator", specifier = ">=0.92.0" },
     { name = "griffe", specifier = ">=2.3.0" },
     { name = "pyright", specifier = ">=1.1.400" },
     { name = "pytest", specifier = ">=8" },
