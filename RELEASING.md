@@ -6,17 +6,22 @@ Both packages use the same `x.y.z` version and Git tag `v<x.y.z>`. The public so
 ## Configure publishing
 
 - Maintain primary and recovery access with two-factor authentication for each registry.
-- Protect `main` and `v*` tags. Restrict the `npm` and `pypi` GitHub environments to release tags and require an
-  independent reviewer. Restrict the `testpypi` environment to `main` with a reviewer.
+- Protect `main`, and allow only repository admins to create, move or delete `v*` tags. The npm and PyPI jobs run in
+  the `release` GitHub environment, restricted to `v*` tags, with the release approver as required reviewer and no
+  admin bypass. Restrict the `testpypi` environment to `main` with a reviewer.
 - Register a [pending PyPI trusted publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
   for `sandboxplease`. Use owner `minitap-ai`, repository `sandboxplease-sdks`, workflow `publish.yml`, and
-  environment `pypi`. For a rehearsal, configure a separate publisher at test.pypi.org with environment `testpypi`.
+  environment `release`. For a rehearsal, configure a separate publisher at test.pypi.org with environment `testpypi`.
 - Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) with the same owner, repository and
-  workflow, and environment `npm`. Confirm whether the registry will allow configuration before the first publish.
+  workflow, and environment `release`. Confirm whether the registry will allow configuration before the first publish.
   If it requires an existing package, follow the bootstrap procedure below.
 - Leave the GitHub repository variables `ENABLE_PYPI_PUBLISH`, `ENABLE_NPM_PUBLISH` and `ENABLE_TESTPYPI_PUBLISH`
   unset until their matching environment protections and registry identities have been verified. Set an enabled
   variable to the exact string `true`. Publishing jobs use OIDC and require no registry token in GitHub.
+
+Every registry credential lives in the `release` environment: a trusted-publisher identity is bound to it, and any
+registry token added later is an environment secret of `release`, never a repository secret. A tag push therefore
+builds and verifies the packages but uploads nothing until the release approver approves the deployment.
 
 ## Prepare and verify the release
 
