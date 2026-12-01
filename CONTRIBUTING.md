@@ -98,6 +98,13 @@ To regenerate locally: `curl -o openapi.json https://api.staging.sandboxplease.c
 `pnpm run types` in `typescript/`, `uv run python scripts/gen_types.py` in `python/`,
 `python3 scripts/gen_capabilities.py --changelog`, and refresh both API reports.
 
+When the API adds a schema, classify it in `typescript/scripts/gen-types.mjs`: `EXPORTED` when a user can meet it in a
+response (add it to `PUBLIC` in `python/scripts/gen_types.py` too, so `sandboxplease` re-exports it), `INLINED`
+otherwise. A schema the spec does not have yet is skipped, so you can classify it before the API sync brings it. CI's
+`generators take the live API spec` job runs both generators against the staging spec on every PR and every night,
+and fails with the schema to classify. The sync itself inlines an unclassified schema rather than stop, and opens an
+`api-sync-failed` issue whenever it fails.
+
 ## Proposing changes
 
 - Bugs and feature requests: open an issue with the templates. For a capability or field the API has but the SDKs lack,

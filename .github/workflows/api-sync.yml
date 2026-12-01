@@ -2,6 +2,9 @@ name: API sync
 
 # Regenerates the response types (from the OpenAPI spec), the capability types and the public API reports from the
 # SandboxPlease API and opens (or updates) one pull request with them. The API repository dispatches `api-changed` after each staging deploy; the schedule catches the rest.
+# A schema the TypeScript generator does not classify yet is inlined (`--lenient`) so the PR still opens; its CI then
+# names the schema to classify. When the sync fails anyway, it opens (or comments on) an issue, closed by the next sync
+# that succeeds.
 on:
   schedule:
     - cron: "41 5 * * *"
@@ -24,6 +27,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
+      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,7 +66,7 @@ jobs:
           API: ${{ steps.api.outputs.url }}
         run: |
           curl -fsS --max-time 20 -o openapi.json "$API/v1/openapi.json"
-          (cd typescript && pnpm run types)
+          (cd typescript && pnpm run types --lenient)
           (cd python && uv run python scripts/gen_types.py --changelog)
       - name: Refresh the public API reports and the version they need
         id: refresh
@@ -99,3 +103,27 @@ jobs:
             exit 0
           fi
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/approve"
+      - name: Alert in an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create api-sync-failed -R "$GITHUB_REPOSITORY" --color B60205 --force \
+            --description "The API sync workflow is failing"
+          issue=$(gh issue list -R "$GITHUB_REPOSITORY" --label api-sync-failed --state open --json number -q '.[0].number')
+          body="The API sync failed: $RUN. The SDK types no longer follow the API until it passes again. Read the failing step, fix it on main, then run the workflow again (Actions, API sync, Run workflow)."
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" -R "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --label api-sync-failed --title "API sync is failing" --body "$body"
+          fi
+      - name: Close the failure issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for issue in $(gh issue list -R "$GITHUB_REPOSITORY" --label api-sync-failed --state open --json number -q '.[].number'); do
+            gh issue close "$issue" -R "$GITHUB_REPOSITORY" --comment "The API sync passes again: $RUN."
+          done
