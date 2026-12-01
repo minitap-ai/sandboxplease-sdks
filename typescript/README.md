@@ -80,6 +80,21 @@ left out and why. Quote before an expensive sandbox and tell the person the pric
 `exec` resolves to `{ stdout, stderr, exitCode }`; a non-zero exit is returned unless you pass `check: true`,
 which throws `CommandError` with the tail of stderr.
 
+## Templates and their price
+
+```ts
+const { data } = await sp.templates.list({ provider: "e2b" });
+for (const t of data) console.log(t.name, t.price.summary); // "$0.1656/hr at its size, 2 vCPU · 4 GB, billed per second."
+const { candidates } = await sp.quote({ sandbox: "e2b", template: "code-interpreter-v1" });
+console.log(candidates[0]?.template?.price_per_hour);
+```
+
+A template is billed at the size it really runs at, at the provider's list price with no markup, in the provider's own
+billing increments (per second on most). A template that sets its own vCPU and memory costs that size whatever size
+you ask, and a GPU template costs its GPU too. Every template in `templates.list()` carries its `price`, and `quote()`
+with the same template returns what the create will cost before you start it. A template whose price is still unknown
+runs only on your own provider key: on credits it is skipped with `template_price_unknown`.
+
 ## Provider options
 
 Pass a provider's own create fields; only the picked provider's entry is sent, so one call can carry options for every fallback. `providerSandboxId` is the id to hand to the vendor's SDK.

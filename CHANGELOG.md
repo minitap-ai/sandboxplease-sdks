@@ -12,6 +12,9 @@ the new version.
   `"developer"`, and `BaseImage` providers say what `differs` from sandboxplease/base.
 - `sp.templates.list({ provider })` / `sp.templates.list(provider=...)` lists the templates each provider takes:
   sandboxplease/base, the provider's public templates, and with your own provider key the ones your account built.
+- Each template's `price` and each quote candidate's `template` say what a template costs: it is billed at the size it
+  really runs at, at the provider's list price, GPU included; an unpriced one runs only on your own key
+  (`template_price_unknown`). The READMEs explain it under "Templates and their price".
 
 ## 0.1.0 (2026-11-28)
 
