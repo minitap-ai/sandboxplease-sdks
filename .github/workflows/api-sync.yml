@@ -74,7 +74,10 @@ jobs:
           git diff --quiet && exit 0
           (cd typescript && pnpm run api)
           (cd python && uv run python scripts/api_surface.py)
-          echo "version=$(uv run --project python python scripts/release_gate.py bump)" >> "$GITHUB_OUTPUT"
+          version=$(uv run --project python python scripts/release_gate.py bump)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # The TypeScript report records VERSION, which the bump just changed.
+          (cd typescript && pnpm run api)
       - id: pr
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
