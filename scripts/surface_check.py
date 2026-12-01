@@ -21,14 +21,16 @@ def patterns(kind: str, name: str) -> dict[str, str]:
         return {"ts": rf"\b{n}\s*\(", "py": rf"\bdef {n}\("}
     if kind == "response_fields":
         return {"ts": rf"\b{n}\??:", "py": rf"\bdef {n}\(|\bself\.{n}\b"}
+    if kind == "prices":
+        return {"ts": rf"\b{n}\??:|\b(type|interface) {n}\b", "py": rf"\b{n}\s*:|\bclass {n}\b"}
     return {"ts": rf"\b{n}\??:", "py": rf"\b{n}\s*:"}
 
 
 def missing(manifest: dict, ts: str, py: str) -> list[str]:
     sources = {"ts": ts, "py": py}
     problems = []
-    for kind in ("request_fields", "routes", "response_fields"):
-        for name, surfaces in manifest[kind].items():
+    for kind in ("request_fields", "routes", "response_fields", "prices"):
+        for name, surfaces in manifest.get(kind, {}).items():
             for lang in ("ts", "py"):
                 claim = surfaces[lang]
                 if isinstance(claim, str) and not re.search(patterns(kind, claim)[lang], sources[lang]):

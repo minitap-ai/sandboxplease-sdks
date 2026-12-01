@@ -26,3 +26,13 @@ def test_names_each_missing_field_and_route_and_skips_not_applicable_ones():
         "routes get-key: ts has no `key`",
         "routes get-key: py has no `key`",
     ]
+
+
+def test_checks_the_price_types_the_manifest_declares():
+    manifest = {"prices": {"templates.price": {"ts": "TemplatePrice", "py": "price"}}}
+
+    assert missing(manifest, "export type TemplatePrice = {", "price: TemplatePrice") == []
+    assert missing(manifest, "price?: number;", "prices = []") == [
+        "prices templates.price: ts has no `TemplatePrice`",
+        "prices templates.price: py has no `price`",
+    ]
