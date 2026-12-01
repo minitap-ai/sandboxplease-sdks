@@ -702,3 +702,29 @@ class Catalog(TypedDict):
 class TemplateList(TypedDict):
     data: list[Template]
     providers: list[ProviderTemplates]
+
+
+__all__ = [
+    "BaseImage",
+    "CatalogDevice",
+    "Device",
+    "DeviceKind",
+    "Fallback",
+    "FallbackReason",
+    "FileEntry",
+    "Gpu",
+    "KeyInfo",
+    "KillAllResult",
+    "NetworkAllow",
+    "NetworkPolicy",
+    "Quote",
+    "QuoteCandidate",
+    "QuoteLimit",
+    "QuoteSkip",
+    "QuoteUnlock",
+    "Region",
+    "SandboxSize",
+    "Snapshot",
+    "Template",
+    "TemplateList",
+]

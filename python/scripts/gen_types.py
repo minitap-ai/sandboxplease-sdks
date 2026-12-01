@@ -32,6 +32,35 @@ EXPORTED = {
     "TemplateList": "TemplateList",
 }
 RENAMED = {"BilledPer": "QuoteBilledPer"}
+# Generated types the package re-exports (its `__all__` takes _wire's): every type a user can meet in a response and may
+# want to name. A type the spec does not have yet is left out, so it can be listed before the API sync brings it.
+PUBLIC = (
+    "BaseImage",
+    "CatalogDevice",
+    "Device",
+    "DeviceKind",
+    "Fallback",
+    "FallbackReason",
+    "FileEntry",
+    "Gpu",
+    "KeyInfo",
+    "KillAllResult",
+    "NetworkAllow",
+    "NetworkPolicy",
+    "Quote",
+    "QuoteCandidate",
+    "QuoteDeviceBilling",
+    "QuoteLimit",
+    "QuoteSkip",
+    "QuoteUnlock",
+    "Region",
+    "SandboxSize",
+    "Snapshot",
+    "Template",
+    "TemplateBilled",
+    "TemplateList",
+    "TemplatePrice",
+)
 # Typed more precisely by the SDK itself, from the capability catalog.
 EXTERNAL = {"CatalogCapabilities": "._capabilities"}
 
@@ -94,6 +123,8 @@ def generate() -> str:
     for name, module in EXTERNAL.items():
         code = re.sub(rf"\n\nclass {name}\(TypedDict\):\n(    .*\n|\n(?=    ))*", "\n", code)
         code = code.replace("\n\n\n", f"\n\nfrom {module} import {name}\n\n\n", 1)
+    public = [name for name in PUBLIC if re.search(rf"^(class )?{name}\b", code, flags=re.M)]
+    code += f"\n\n__all__ = {public!r}\n"
     for command in (["ruff", "check", "--fix-only", "--quiet"], ["ruff", "format"]):
         code = subprocess.run(
             [*command, "--stdin-filename", str(TARGET), "-"], input=code, capture_output=True, text=True, check=True
