@@ -90,6 +90,26 @@ class InsufficientCreditsError(SandboxPleaseError):
         return self._detail("balance")
 
 
+class UpgradeRequiredError(InsufficientCreditsError):
+    """The free try (no card) does not cover this call (``upgrade_required``): a bigger size, another provider, GPUs,
+    devices, snapshots, pause, or the 5 free minutes are used up. A card at ``upgrade_url`` unlocks everything."""
+
+    @property
+    def upgrade_url(self) -> str | None:
+        """Where a human adds a card to unlock every provider, size and feature."""
+        return self._detail("upgrade_url")
+
+    @property
+    def free_seconds_left(self) -> int | None:
+        """Seconds left on the free try."""
+        return self._detail("free_seconds_left")
+
+    @property
+    def asked(self) -> Any:
+        """What the refused call asked for, e.g. ``"large"`` for a size."""
+        return self._detail("asked")
+
+
 class NoEligibleProviderError(SandboxPleaseError):
     @property
     def skipped(self) -> list[dict[str, str]]:
@@ -222,6 +242,7 @@ _BY_CODE: dict[str, type[SandboxPleaseError]] = {
     "sandbox_paused": SandboxPausedError,
     "snapshot_expired": NotFoundError,
     "too_many_sandboxes": RateLimitError,
+    "upgrade_required": UpgradeRequiredError,
 }
 
 _BY_STATUS: dict[int, type[SandboxPleaseError]] = {
@@ -246,7 +267,7 @@ def error_from_response(status: int, body: Any, request_id: str | None = None) -
         hint=error.get("hint"),
         docs_url=error.get("docs_url"),
         request_id=error.get("request_id") or request_id,
-        details=error.get("details"),
+        details=_with_upgrade(error),
     )
 
 
@@ -256,3 +277,15 @@ def error_from_stream_event(event: dict[str, Any], request_id: str | None = None
     return error_from_response(
         status, {"error": {"code": "provider_error", "message": "exec failed", **event}}, request_id
     )
+
+
+# upgrade_required carries its fields beside details; they join details so the error's properties read one place.
+def _with_upgrade(error: dict[str, Any]) -> Any:
+    if "upgrade_url" not in error and "free_seconds_left" not in error:
+        return error.get("details")
+    details: dict[str, Any] = error.get("details") or {}
+    return {
+        **details,
+        "upgrade_url": error.get("upgrade_url"),
+        "free_seconds_left": error.get("free_seconds_left"),
+    }

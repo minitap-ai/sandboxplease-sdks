@@ -102,6 +102,26 @@ export class PermissionDeniedError extends SandboxPleaseError {
   override name = "PermissionDeniedError";
 }
 
+/**
+ * The free try (no card) does not cover this call (`upgrade_required`): a bigger size, another provider, GPUs, devices,
+ * snapshots, pause, or the 5 free minutes are used up. A card at `upgradeUrl` unlocks everything.
+ */
+export class UpgradeRequiredError extends InsufficientCreditsError {
+  override name = "UpgradeRequiredError";
+  /** Where a human adds a card to unlock every provider, size and feature. */
+  get upgradeUrl(): string | undefined {
+    return (this.details as { upgrade_url?: string } | undefined)?.upgrade_url;
+  }
+  /** Seconds left on the free try. */
+  get freeSecondsLeft(): number | undefined {
+    return (this.details as { free_seconds_left?: number } | undefined)?.free_seconds_left;
+  }
+  /** What the refused call asked for, e.g. `"large"` for a size. */
+  get asked(): unknown {
+    return (this.details as { asked?: unknown } | undefined)?.asked;
+  }
+}
+
 /** The API key used up its credit limit for the period, or its daily cap (`key_limit_reached`). */
 export class KeyLimitError extends InsufficientCreditsError {
   override name = "KeyLimitError";
@@ -207,6 +227,7 @@ const byCode: Record<string, typeof SandboxPleaseError> = {
   sandbox_paused: SandboxPausedError,
   snapshot_expired: NotFoundError,
   too_many_sandboxes: RateLimitError,
+  upgrade_required: UpgradeRequiredError,
 };
 
 const byStatus: Record<number, typeof SandboxPleaseError> = {
@@ -220,7 +241,16 @@ const byStatus: Record<number, typeof SandboxPleaseError> = {
 };
 
 type ErrorBody = {
-  error?: { code?: string; message?: string; hint?: string; docs_url?: string; request_id?: string; details?: unknown };
+  error?: {
+    code?: string;
+    message?: string;
+    hint?: string;
+    docs_url?: string;
+    request_id?: string;
+    details?: unknown;
+    upgrade_url?: string;
+    free_seconds_left?: number;
+  };
 };
 
 /** An `{ type: "error" }` event of an exec stream, which carries the same fields as an error body. */
@@ -240,6 +270,16 @@ export function errorFromResponse(status: number, body: unknown, requestId?: str
     hint: error?.hint,
     docsURL: error?.docs_url,
     requestId: error?.request_id ?? requestId,
-    details: error?.details,
+    details: withUpgrade(error),
   });
+}
+
+// upgrade_required carries its fields beside details; they join details so the error's getters read one place.
+function withUpgrade(error: NonNullable<ErrorBody["error"]> | undefined): unknown {
+  if (error?.upgrade_url === undefined && error?.free_seconds_left === undefined) return error?.details;
+  return {
+    ...(error.details as object | undefined),
+    upgrade_url: error.upgrade_url,
+    free_seconds_left: error.free_seconds_left,
+  };
 }

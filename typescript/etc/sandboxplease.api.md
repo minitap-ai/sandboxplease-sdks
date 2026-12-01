@@ -1354,6 +1354,15 @@ export class Templates {
 }
 
 // @public
+export class UpgradeRequiredError extends InsufficientCreditsError {
+    get asked(): unknown;
+    get freeSecondsLeft(): number | undefined;
+    // (undocumented)
+    name: string;
+    get upgradeUrl(): string | undefined;
+}
+
+// @public
 export interface VercelOptions extends CommonProviderOptions {
     // (undocumented)
     networkPolicy?: {

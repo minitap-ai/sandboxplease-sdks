@@ -28,6 +28,7 @@ export {
   SandboxEndedError,
   SandboxPausedError,
   SandboxPleaseError,
+  UpgradeRequiredError,
 } from "./errors.js";
 export type * from "./types.js";
 export { VERSION } from "./version.js";

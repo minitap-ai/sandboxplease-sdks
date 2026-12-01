@@ -13,7 +13,9 @@ the new version.
 - `RateLimitError.retryAfter` / `retry_after`: the seconds the API asks you to wait, when it says.
 - MCP over stdio: a refused call shows the error code, the hint, the upgrade link and the request id, and passes the
   whole API error as `data`.
-
+- New error: `UpgradeRequiredError` (`upgrade_required`, HTTP 402). A new account runs a 5-minute free try without a
+  card; a call beyond it is refused with `upgradeUrl` / `upgrade_url` (where a human adds a card) and `freeSecondsLeft` /
+  `free_seconds_left`. It is still an `InsufficientCreditsError`.
 - Response types follow the API's OpenAPI spec (`/v1/openapi.json`).
 - Response types are generated from the API's OpenAPI spec (`/v1/openapi.json`) and list every field the API returns.
   Python: `SandboxInfo` and `Catalog` are typed dicts instead of `dict[str, Any]`. `ProviderNetwork.internet` can be
