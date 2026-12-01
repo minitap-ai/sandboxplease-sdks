@@ -94,6 +94,8 @@ jobs:
       - name: Response types match openapi.json (regenerate with `uv run python scripts/gen_types.py`)
         run: uv run python scripts/gen_types.py --check
       - run: uv run pyright
+      - name: README Python snippets typecheck
+        run: uv run python scripts/readme_snippets.py
       - run: uv run pytest
       - run: uv build
       - name: Validate and install the wheel and sdist in clean environments
