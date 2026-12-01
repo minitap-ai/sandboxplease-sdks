@@ -24,6 +24,8 @@ def test_a_removed_or_edited_report_line_is_breaking_and_an_added_one_is_not():
     assert release_gate.report_change(before, before + "  close(): void\n") == "minor"
     assert release_gate.report_change(before, "class Ports\n  url(port: number): str\n") == "major"
     assert release_gate.report_change(before, before) == "none"
+    versioned = before + 'export const VERSION = "0.3.0";\n'
+    assert release_gate.report_change(versioned, versioned.replace("0.3.0", "0.3.1")) == "none"
 
 
 def write_repo(root: Path, ts: str, py: str) -> None:

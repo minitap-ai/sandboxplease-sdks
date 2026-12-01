@@ -68,9 +68,17 @@ def locked_version(path: str) -> str:
     return found.group(1) if found else "?"
 
 
+VERSION_LINE = re.compile(r'export const VERSION = "[^"]*";$')
+
+
 def report_change(old: str, new: str) -> str:
-    """'major' when a line of the API report disappeared or changed, 'minor' when lines were only added."""
-    old_lines, new_lines = set(old.splitlines()), set(new.splitlines())
+    """'major' when a line of the API report disappeared or changed, 'minor' when lines were only added.
+
+    The version constant is left out: the bump it records is the outcome of this comparison, not an API change.
+    """
+    old_lines, new_lines = (
+        {line for line in report.splitlines() if not VERSION_LINE.match(line)} for report in (old, new)
+    )
     if old_lines - new_lines:
         return "major"
     return "minor" if new_lines - old_lines else "none"
