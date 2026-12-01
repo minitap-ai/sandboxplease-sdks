@@ -979,6 +979,7 @@ export interface QuoteCandidate {
     billing: "credits" | "byok";
     // (undocumented)
     cold_start_p50_ms: number | null;
+    device_billing: QuoteDeviceBilling | null;
     estimate: {
         duration_s: number;
         cost: number;
@@ -1005,7 +1006,16 @@ export interface QuoteCandidate {
         cpu: number;
         memory_gb: number;
     };
+    template: TemplatePrice | null;
     unmetered_charges: string[];
+}
+
+// @public (undocumented)
+export interface QuoteDeviceBilling {
+    increment_s: number;
+    price_per_minute: number;
+    // (undocumented)
+    rule: string;
 }
 
 // @public
@@ -1117,8 +1127,10 @@ export interface SandboxInfo {
     // (undocumented)
     billing: "credits" | "byok";
     cold_start_ms: number;
+    compute_cost: number;
     cost: number;
     device_cost: number;
+    device_minutes: number;
     device_price_per_minute: number;
     devices: Device[];
     end_reason: string | null;
@@ -1144,6 +1156,7 @@ export interface SandboxInfo {
     skipped?: Skipped[];
     started_at: string;
     status: "running" | "paused" | "killed";
+    template?: TemplateBilled | null;
 }
 
 // @public
@@ -1257,6 +1270,8 @@ export interface Template {
     // (undocumented)
     name: string;
     // (undocumented)
+    price: TemplatePrice;
+    // (undocumented)
     provider: string;
     size: {
         cpu: number;
@@ -1270,12 +1285,65 @@ export interface Template {
     usable_on: ("credits" | "byok")[];
 }
 
+// @public
+export interface TemplateBilled {
+    // (undocumented)
+    billed_per: {
+        increment_s: number;
+        minimum_s: number;
+        boot: boolean;
+    };
+    // (undocumented)
+    gpu: {
+        model: string;
+        count: number;
+        price_per_hour: number;
+    } | null;
+    // (undocumented)
+    name: string;
+    price_per_hour: number;
+    // (undocumented)
+    size: {
+        cpu: number;
+        memory_gb: number;
+    };
+}
+
 // @public (undocumented)
 export interface TemplateList {
     // (undocumented)
     data: Template[];
     // (undocumented)
     providers: ProviderTemplates[];
+}
+
+// @public
+export interface TemplatePrice {
+    // (undocumented)
+    billed_per: {
+        increment_s: number;
+        minimum_s: number;
+        boot: boolean;
+    };
+    billing: "credits" | "byok_only";
+    gpu: {
+        model: string;
+        count: number;
+        price_per_hour: number;
+    } | null;
+    price_per_hour: number | null;
+    // (undocumented)
+    provider: string;
+    // (undocumented)
+    size: {
+        cpu: number;
+        memory_gb: number;
+    } | null;
+    sized_by: "template" | "request";
+    summary: string;
+    // (undocumented)
+    template: string;
+    unknown: string | null;
 }
 
 // @public (undocumented)
@@ -1315,7 +1383,7 @@ export interface VercelOptions extends CommonProviderOptions {
 }
 
 // @public (undocumented)
-export const VERSION = "0.3.1";
+export const VERSION = "0.4.0";
 
 // (No @packageDocumentation comment for this package)
 
