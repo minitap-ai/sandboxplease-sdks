@@ -12,6 +12,7 @@ import {
   SandboxEndedError,
   SandboxPausedError,
   SandboxPleaseError,
+  UpgradeRequiredError,
 } from "../src/index.js";
 
 describe("errorFromResponse", () => {
@@ -63,6 +64,24 @@ describe("errorFromResponse", () => {
     });
     expect(broke).toBeInstanceOf(InsufficientCreditsError);
     expect((broke as InsufficientCreditsError).balance).toBe(0.2);
+
+    const free = errorFromResponse(402, {
+      error: {
+        code: "upgrade_required",
+        message: "The free try runs the smallest size only",
+        upgrade_url: "https://sandboxplease.com/settings/credits",
+        free_seconds_left: 240,
+        details: { balance: 0, asked: "large" },
+      },
+    }) as UpgradeRequiredError;
+    expect(free).toBeInstanceOf(UpgradeRequiredError);
+    expect(free).toBeInstanceOf(InsufficientCreditsError);
+    expect([free.upgradeUrl, free.freeSecondsLeft, free.asked, free.balance]).toEqual([
+      "https://sandboxplease.com/settings/credits",
+      240,
+      "large",
+      0,
+    ]);
 
     const failed = errorFromResponse(502, {
       error: { code: "provider_error", message: "e2b: boom", details: { attempts: [{ provider: "e2b", ok: false }] } },

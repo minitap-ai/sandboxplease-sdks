@@ -23,6 +23,7 @@ from sandboxplease import (
     SandboxEndedError,
     SandboxPausedError,
     SandboxPlease,
+    UpgradeRequiredError,
 )
 from sandboxplease._errors import SandboxPleaseError, error_from_response, error_from_stream_event
 from sandboxplease._shared import ExecCollector, backoff_delay
@@ -47,6 +48,27 @@ def test_maps_api_error_codes_to_typed_errors_carrying_their_details():
     )
     assert isinstance(broke, InsufficientCreditsError)
     assert broke.balance == 0.2
+
+    free = error_from_response(
+        402,
+        {
+            "error": {
+                "code": "upgrade_required",
+                "message": "The free try runs the smallest size only",
+                "upgrade_url": "https://sandboxplease.com/settings/credits",
+                "free_seconds_left": 240,
+                "details": {"balance": 0, "asked": "large"},
+            }
+        },
+    )
+    assert isinstance(free, UpgradeRequiredError)
+    assert isinstance(free, InsufficientCreditsError)
+    assert (free.upgrade_url, free.free_seconds_left, free.asked, free.balance) == (
+        "https://sandboxplease.com/settings/credits",
+        240,
+        "large",
+        0,
+    )
 
     devices = error_from_response(
         429,

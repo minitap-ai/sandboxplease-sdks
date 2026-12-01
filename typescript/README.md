@@ -171,7 +171,8 @@ InsufficientCreditsError: [insufficient_credits] Balance $0.00 is too low to sta
   request: req_6aa641ea3ed59a24cb563a01
 ```
 
-Branch on `err.code` or the class: `InsufficientCreditsError` (`.balance`), `KeyLimitError` (the key's credit limit or
+Branch on `err.code` or the class: `InsufficientCreditsError` (`.balance`), `UpgradeRequiredError` (`upgrade_required`: the free try, no card, does not cover the call; `.upgradeUrl`, `.freeSecondsLeft`; still an
+`InsufficientCreditsError`), `KeyLimitError` (the key's credit limit or
 daily cap, `.rule`), `NoEligibleProviderError` (`.skipped`), `ProviderError` (`.attempts`), `KeyPolicyError` (`.rule`,
 the key policy rule that refused the call), `PermissionDeniedError` (a new account's limits, a suspended account),
 `InvalidRequestError`, `NotFoundError`, `SandboxEndedError`, `SandboxPausedError`, `AuthenticationError`,

@@ -28,6 +28,7 @@ from ._errors import (
     SandboxEndedError,
     SandboxPausedError,
     SandboxPleaseError,
+    UpgradeRequiredError,
 )
 from ._types import (
     BlaxelOptions,
@@ -94,6 +95,7 @@ __all__ = [
     "SandboxPleaseError",
     "Sandbox",
     "SandboxEndedError",
+    "UpgradeRequiredError",
 ]
 __all__ += _wire.__all__
 
