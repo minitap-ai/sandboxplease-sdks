@@ -1,11 +1,15 @@
 // Writes src/wire.ts, the response types of the SDK, from the API's OpenAPI spec (../openapi.json).
-// `node scripts/gen-types.mjs --check` fails when src/wire.ts is stale.
+// `node scripts/gen-types.mjs --check` fails when src/wire.ts is stale. A schema the spec references but no list below
+// classifies fails the run; `--lenient` (the API sync) inlines it instead, so the sync still opens its PR, whose CI then
+// names the schema to classify.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import openapiTS, { astToString } from "openapi-typescript";
 import ts from "typescript";
 
-// Spec schemas the SDK exports, under the SDK's name. Every schema they reference must be listed here, inlined or external.
+// Spec schemas the SDK exports, under the SDK's name: every schema a user can meet in a response. Every schema they
+// reference must be listed here, inlined or external. A schema the spec does not have yet is skipped, so a type can be
+// classified before the API sync brings it.
 const EXPORTED = {
   Region: "Region",
   SizeName: "SizeName",
@@ -23,6 +27,9 @@ const EXPORTED = {
   Snapshot: "Snapshot",
   FileEntry: "FileEntry",
   KeyInfo: "KeyInfo",
+  QuoteDeviceBilling: "QuoteDeviceBilling",
+  TemplatePrice: "TemplatePrice",
+  TemplateBilled: "TemplateBilled",
   QuoteCandidate: "QuoteCandidate",
   QuoteLimit: "QuoteLimit",
   QuoteSkip: "QuoteSkip",
@@ -51,6 +58,10 @@ const INLINED = new Set([
   "BaseImageProvider",
   "CatalogSize",
   "CatalogBaseImage",
+  "TemplatePriceSize",
+  "TemplateGpu",
+  "TemplateBilledSize",
+  "TemplateBilledGpu",
 ]);
 // Typed more precisely by the SDK itself, from the capability catalog.
 const EXTERNAL = { CatalogCapabilities: "./capabilities.js" };
@@ -76,6 +87,8 @@ const docs = (text) =>
     return lines.length ? `/** ${lines.join(" ")} */\n` : "";
   });
 
+const lenient = process.argv.includes("--lenient");
+const unclassified = new Map();
 const resolved = new Map();
 const resolve = (name) => {
   if (resolved.has(name)) return resolved.get(name);
@@ -83,13 +96,16 @@ const resolve = (name) => {
   if (!member) throw new Error(`${name} is not in the spec`);
   let text = member.type.getText(source);
   text = text.replace(/components\["schemas"\]\["(\w+)"\]/g, (_, ref) => {
-    if (INLINED.has(ref)) {
+    if (!EXPORTED[ref] && !EXTERNAL[ref] && !INLINED.has(ref)) {
+      unclassified.set(ref, [...(unclassified.get(ref) ?? []), name]);
+      if (!lenient) return ref;
+    }
+    if (INLINED.has(ref) || unclassified.has(ref)) {
       const inner = resolve(ref);
       return /^[{(]/.test(inner) || !inner.includes("|") ? inner : `(${inner})`;
     }
     if (EXPORTED[ref]) return EXPORTED[ref];
-    if (EXTERNAL[ref]) return ref;
-    throw new Error(`${name} references ${ref}: add it to EXPORTED, INLINED or EXTERNAL`);
+    return ref;
   });
   text = docs(text)
     .replace(/\{\s*\[key: string\]: ([^;{}]+);\s*\}/g, "Record<string, $1>")
@@ -98,20 +114,32 @@ const resolve = (name) => {
   return text;
 };
 
-const declarations = Object.entries(EXPORTED).map(([name, sdkName]) => {
-  const member = schemas.get(name);
-  const body = resolve(name);
-  const doc = docs(
-    member
-      .getFullText(source)
-      .slice(0, member.getStart(source) - member.getFullStart())
-      .trim(),
-  ).trim();
-  const declaration = ts.isTypeLiteralNode(member.type)
-    ? `export interface ${sdkName} ${body}`
-    : `export type ${sdkName} = ${body};`;
-  return doc ? `${doc}\n${declaration}` : declaration;
-});
+const declarations = Object.entries(EXPORTED)
+  .filter(([name]) => schemas.has(name))
+  .map(([name, sdkName]) => {
+    const member = schemas.get(name);
+    const body = resolve(name);
+    const doc = docs(
+      member
+        .getFullText(source)
+        .slice(0, member.getStart(source) - member.getFullStart())
+        .trim(),
+    ).trim();
+    const declaration = ts.isTypeLiteralNode(member.type)
+      ? `export interface ${sdkName} ${body}`
+      : `export type ${sdkName} = ${body};`;
+    return doc ? `${doc}\n${declaration}` : declaration;
+  });
+
+if (unclassified.size) {
+  const list = [...unclassified].map(([ref, users]) => `${ref} (used by ${[...new Set(users)].join(", ")})`);
+  const message = `Unclassified spec schemas: ${list.join("; ")}. In typescript/scripts/gen-types.mjs, add each to EXPORTED when a user can meet it in a response (and to the Python re-exports in python/scripts/gen_types.py), else to INLINED.`;
+  if (!lenient) {
+    console.error(message);
+    process.exit(1);
+  }
+  console.warn(`::warning::${message} Inlined for now.`);
+}
 
 const imports = Object.entries(EXTERNAL).map(([name, from]) => `import type { ${name} } from "${from}";`);
 const raw = [
