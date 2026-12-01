@@ -121,6 +121,8 @@ export interface SandboxInfo {
   price_per_hour: number;
   /** USD billed so far, devices included. */
   cost: number;
+  /** USD billed so far for the sandbox itself, without devices: cost minus device_cost. */
+  compute_cost: number;
   /** Set when another provider than the first choice serves it: from, reason and message. */
   fallback: Fallback | null;
   /** Milliseconds from the create request to a sandbox ready to run a command. */
@@ -139,12 +141,16 @@ export interface SandboxInfo {
   device_price_per_minute: number;
   /** What the devices cost so far, included in cost. */
   device_cost: number;
+  /** Started minutes the devices have billed so far, rounded up (61 s bills 2); device_cost is device_minutes × device_price_per_minute. */
+  device_minutes: number;
   /** When it ended; null while it runs. */
   ended_at: string | null;
   /** Why it ended: killed, lifetime_limit, idle, out_of_credits, key_limit, provider_gone, suspended, cost_cap, key_disabled or key_expired. */
   end_reason: string | null;
   /** The snapshot it started from; null otherwise. */
   from_snapshot: string | null;
+  /** Only on the create response. */
+  template?: TemplateBilled | null;
   /** Every provider tried, in order. Only on the create response. */
   attempts?: Attempt[];
   /** Providers left out before trying, with why. Only on the create response. */
@@ -201,6 +207,66 @@ export interface KeyInfo {
   limit_reset: string | null;
 }
 
+export interface QuoteDeviceBilling {
+  /** USD per started minute for all the devices asked, together. */
+  price_per_minute: number;
+  /** Devices bill in steps of this many seconds: 60, every started minute counts whole. */
+  increment_s: number;
+  rule: string;
+}
+
+/** What a template costs: the provider's list price at the size it runs, per second, GPU included. */
+export interface TemplatePrice {
+  provider: string;
+  template: string;
+  /** "template": it runs at its own size, size below; "request": at the size you ask, priced at standard in lists and at the asked size in a quote. */
+  sized_by: "template" | "request";
+  size: {
+    cpu: number;
+    memory_gb: number;
+  } | null;
+  /** The GPU a GPU template bills, included in price_per_hour. */
+  gpu: {
+    model: string;
+    count: number;
+    price_per_hour: number;
+  } | null;
+  /** USD per hour at size, GPU included; null when unknown. */
+  price_per_hour: number | null;
+  billed_per: {
+    increment_s: number;
+    minimum_s: number;
+    boot: boolean;
+  };
+  /** "byok_only": it runs only on your own provider key. */
+  billing: "credits" | "byok_only";
+  /** Why the price is unknown: credits refuse the template (template_price_unknown) until it is known. */
+  unknown: string | null;
+  /** One line, e.g. "$0.1656/hr at the size you ask (standard: 2 vCPU · 4 GB), billed per second." */
+  summary: string;
+}
+
+/** The template the sandbox started from and the rate it bills. null without a template. */
+export interface TemplateBilled {
+  name: string;
+  /** The rate this sandbox bills, the same as its price_per_hour. */
+  price_per_hour: number;
+  size: {
+    cpu: number;
+    memory_gb: number;
+  };
+  gpu: {
+    model: string;
+    count: number;
+    price_per_hour: number;
+  } | null;
+  billed_per: {
+    increment_s: number;
+    minimum_s: number;
+    boot: boolean;
+  };
+}
+
 /** A provider a create with the same body would try, and what it would bill. */
 export interface QuoteCandidate {
   provider: string;
@@ -228,7 +294,11 @@ export interface QuoteCandidate {
     minimum_s: number;
     boot: boolean;
   };
-  /** Cost of duration seconds, rounded the way the provider bills; null without duration. */
+  /** What the template costs on this provider; null without a template. */
+  template: TemplatePrice | null;
+  /** How the devices bill, apart from the sandbox's compute; null without devices. */
+  device_billing: QuoteDeviceBilling | null;
+  /** Cost of duration seconds: compute rounded the way the provider bills, devices per started minute; null without duration. */
   estimate: {
     duration_s: number;
     cost: number;
@@ -447,6 +517,7 @@ export interface Template {
   /** What it ships, e.g. "python 3.12.16", when known. */
   tools: string[];
   usable_on: ("credits" | "byok")[];
+  price: TemplatePrice;
   updated_at: string | null;
 }
 

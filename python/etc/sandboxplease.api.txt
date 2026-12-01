@@ -1,4 +1,4 @@
-__all__ = ['APIConnectionError', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteCandidate', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'Template', 'TemplateList', 'VercelOptions']
+__all__ = ['APIConnectionError', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteCandidate', 'QuoteDeviceBilling', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'Template', 'TemplateBilled', 'TemplateList', 'TemplatePrice', 'VercelOptions']
 class AsyncFiles()
 def AsyncFiles.__init__(self, http: _AsyncHttp, sandbox_id: str) -> None
 async def AsyncFiles.list(self, path: str) -> list[FileEntry]
@@ -662,6 +662,7 @@ class QuoteCandidate(TypedDict)
 QuoteCandidate.billed_per: QuoteBilledPer
 QuoteCandidate.billing: Billing
 QuoteCandidate.cold_start_p50_ms: int | None
+QuoteCandidate.device_billing: QuoteDeviceBilling | None
 QuoteCandidate.estimate: QuoteEstimate | None
 QuoteCandidate.gpu: Gpu | None
 QuoteCandidate.lifetime_s: int
@@ -671,7 +672,12 @@ QuoteCandidate.provider: str
 QuoteCandidate.region: Region | None
 QuoteCandidate.sandbox: str
 QuoteCandidate.size: SandboxSize
+QuoteCandidate.template: TemplatePrice | None
 QuoteCandidate.unmetered_charges: list[str]
+class QuoteDeviceBilling(TypedDict)
+QuoteDeviceBilling.increment_s: int
+QuoteDeviceBilling.price_per_minute: float
+QuoteDeviceBilling.rule: str
 class QuoteEstimate(TypedDict)
 QuoteEstimate.cost: float
 QuoteEstimate.duration_s: int
@@ -698,8 +704,10 @@ class SandboxInfo(TypedDict)
 SandboxInfo.attempts: NotRequired[list[Attempt]]
 SandboxInfo.billing: Billing
 SandboxInfo.cold_start_ms: int
+SandboxInfo.compute_cost: float
 SandboxInfo.cost: float
 SandboxInfo.device_cost: float
+SandboxInfo.device_minutes: int
 SandboxInfo.device_price_per_minute: float
 SandboxInfo.devices: list[Device]
 SandboxInfo.end_reason: str | None
@@ -721,6 +729,7 @@ SandboxInfo.size: SandboxSize
 SandboxInfo.skipped: NotRequired[list[Skipped]]
 SandboxInfo.started_at: str
 SandboxInfo.status: Literal['running', 'paused', 'killed']
+SandboxInfo.template: NotRequired[TemplateBilled | None]
 class SandboxSize(TypedDict)
 SandboxSize.cpu: float
 SandboxSize.memory_gb: float
@@ -749,15 +758,47 @@ SnapshotSize.memory_gb: float
 SnapshotSize.name: SizeName | Literal['custom']
 class Template(TypedDict)
 Template.name: str
+Template.price: TemplatePrice
 Template.provider: str
 Template.size: TemplateSize | None
 Template.source: Literal['sandboxplease', 'public', 'yours']
 Template.tools: list[str]
 Template.updated_at: str | None
 Template.usable_on: list[Billing]
+class TemplateBilled(TypedDict)
+TemplateBilled.billed_per: QuoteBilledPer
+TemplateBilled.gpu: TemplateBilledGpu | None
+TemplateBilled.name: str
+TemplateBilled.price_per_hour: float
+TemplateBilled.size: TemplateBilledSize
+class TemplateBilledGpu(TypedDict)
+TemplateBilledGpu.count: int
+TemplateBilledGpu.model: str
+TemplateBilledGpu.price_per_hour: float
+class TemplateBilledSize(TypedDict)
+TemplateBilledSize.cpu: float
+TemplateBilledSize.memory_gb: float
+class TemplateGpu(TypedDict)
+TemplateGpu.count: int
+TemplateGpu.model: str
+TemplateGpu.price_per_hour: float
 class TemplateList(TypedDict)
 TemplateList.data: list[Template]
 TemplateList.providers: list[ProviderTemplates]
+class TemplatePrice(TypedDict)
+TemplatePrice.billed_per: QuoteBilledPer
+TemplatePrice.billing: Literal['credits', 'byok_only']
+TemplatePrice.gpu: TemplateGpu | None
+TemplatePrice.price_per_hour: float | None
+TemplatePrice.provider: str
+TemplatePrice.size: TemplatePriceSize | None
+TemplatePrice.sized_by: Literal['template', 'request']
+TemplatePrice.summary: str
+TemplatePrice.template: str
+TemplatePrice.unknown: str | None
+class TemplatePriceSize(TypedDict)
+TemplatePriceSize.cpu: float
+TemplatePriceSize.memory_gb: float
 class TemplateSize(TypedDict)
 TemplateSize.cpu: float
 TemplateSize.memory_gb: float

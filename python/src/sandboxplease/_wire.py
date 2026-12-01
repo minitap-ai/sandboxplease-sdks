@@ -206,9 +206,6 @@ class NetworkAllow(TypedDict):
     allow: list[str]
 
 
-SizeName = Literal["small", "standard", "large"]
-
-
 class QuoteBilledPer(TypedDict):
     """
     How the provider rounds run time; boot is false when it does not bill the time the sandbox takes to start.
@@ -217,6 +214,32 @@ class QuoteBilledPer(TypedDict):
     increment_s: int
     minimum_s: int
     boot: bool
+
+
+class TemplateBilledGpu(TypedDict):
+    model: str
+    count: int
+    price_per_hour: float
+
+
+class TemplateBilledSize(TypedDict):
+    cpu: float
+    memory_gb: float
+
+
+SizeName = Literal["small", "standard", "large"]
+
+
+class QuoteDeviceBilling(TypedDict):
+    price_per_minute: float
+    """
+    USD per started minute for all the devices asked, together.
+    """
+    increment_s: int
+    """
+    Devices bill in steps of this many seconds: 60, every started minute counts whole.
+    """
+    rule: str
 
 
 class QuoteEstimate(TypedDict):
@@ -339,6 +362,17 @@ class TemplateSize(TypedDict):
     memory_gb: float
 
 
+class TemplateGpu(TypedDict):
+    model: str
+    count: int
+    price_per_hour: float
+
+
+class TemplatePriceSize(TypedDict):
+    cpu: float
+    memory_gb: float
+
+
 class BaseImage(TypedDict):
     """
     sandboxplease/base on every provider: how it gets there, whether it runs there now, and its last verify.
@@ -387,45 +421,25 @@ What the sandbox may reach: everything, nothing, or only these domains, IPs and 
 """
 
 
+class TemplateBilled(TypedDict):
+    """
+    The template the sandbox started from and the rate it bills. null without a template.
+    """
+
+    name: str
+    price_per_hour: float
+    """
+    The rate this sandbox bills, the same as its price_per_hour.
+    """
+    size: TemplateBilledSize
+    gpu: TemplateBilledGpu | None
+    billed_per: QuoteBilledPer
+
+
 class SnapshotSize(TypedDict):
     name: SizeName | Literal["custom"]
     cpu: float
     memory_gb: float
-
-
-class QuoteCandidate(TypedDict):
-    """
-    A provider a create with the same body would try, and what it would bill.
-    """
-
-    provider: str
-    name: str
-    sandbox: str
-    """
-    "provider/size", as create takes it.
-    """
-    billing: Billing
-    region: Region | None
-    size: SandboxSize
-    """
-    The vCPUs and memory the provider really serves for the size asked.
-    """
-    gpu: Gpu | None
-    price_per_hour: QuotePrice
-    billed_per: QuoteBilledPer
-    estimate: QuoteEstimate | None
-    """
-    Cost of duration seconds, rounded the way the provider bills; null without duration.
-    """
-    unmetered_charges: list[str]
-    """
-    Charges the price leaves out, e.g. egress.
-    """
-    cold_start_p50_ms: int | None
-    lifetime_s: int
-    """
-    Seconds the sandbox would live: timeout, shortened by your key's lifetime rules.
-    """
 
 
 class QuoteSkip(TypedDict):
@@ -507,27 +521,39 @@ class CatalogProvider(TypedDict):
     upcoming_sizes: list[UpcomingSize]
 
 
-class Template(TypedDict):
+class TemplatePrice(TypedDict):
     """
-    A template a provider starts sandboxes from: pass name as template to create.
+    What a template costs: the provider's list price at the size it runs, per second, GPU included.
     """
 
-    name: str
     provider: str
-    source: Literal["sandboxplease", "public", "yours"]
+    template: str
+    sized_by: Literal["template", "request"]
     """
-    "sandboxplease": sandboxplease/base; "public": the provider's own; "yours": built by your provider account.
+    "template": it runs at its own size, size below; "request": at the size you ask, priced at standard in lists and at the asked size in a quote.
     """
-    size: TemplateSize | None
+    size: TemplatePriceSize | None
+    gpu: TemplateGpu | None
     """
-    The size the template sets, null when it runs at the size you ask for.
+    The GPU a GPU template bills, included in price_per_hour.
     """
-    tools: list[str]
+    price_per_hour: float | None
     """
-    What it ships, e.g. "python 3.12.16", when known.
+    USD per hour at size, GPU included; null when unknown.
     """
-    usable_on: list[Billing]
-    updated_at: str | None
+    billed_per: QuoteBilledPer
+    billing: Literal["credits", "byok_only"]
+    """
+    "byok_only": it runs only on your own provider key.
+    """
+    unknown: str | None
+    """
+    Why the price is unknown: credits refuse the template (template_price_unknown) until it is known.
+    """
+    summary: str
+    """
+    One line, e.g. "$0.1656/hr at the size you ask (standard: 2 vCPU · 4 GB), billed per second."
+    """
 
 
 class SandboxInfo(TypedDict):
@@ -580,6 +606,10 @@ class SandboxInfo(TypedDict):
     """
     USD billed so far, devices included.
     """
+    compute_cost: float
+    """
+    USD billed so far for the sandbox itself, without devices: cost minus device_cost.
+    """
     fallback: Fallback | None
     """
     Set when another provider than the first choice serves it: from, reason and message.
@@ -616,6 +646,10 @@ class SandboxInfo(TypedDict):
     """
     What the devices cost so far, included in cost.
     """
+    device_minutes: int
+    """
+    Started minutes the devices have billed so far, rounded up (61 s bills 2); device_cost is device_minutes × device_price_per_minute.
+    """
     ended_at: str | None
     """
     When it ended; null while it runs.
@@ -627,6 +661,10 @@ class SandboxInfo(TypedDict):
     from_snapshot: str | None
     """
     The snapshot it started from; null otherwise.
+    """
+    template: NotRequired[TemplateBilled | None]
+    """
+    Only on the create response.
     """
     attempts: NotRequired[list[Attempt]]
     """
@@ -673,6 +711,83 @@ class Snapshot(TypedDict):
     deleted_at: str | None
 
 
+class Catalog(TypedDict):
+    devices_live: bool
+    devices: list[CatalogDevice]
+    providers: list[CatalogProvider]
+    not_supported: list[NotSupportedItem]
+    """
+    Providers SandboxPlease knows but does not route to yet.
+    """
+
+
+class QuoteCandidate(TypedDict):
+    """
+    A provider a create with the same body would try, and what it would bill.
+    """
+
+    provider: str
+    name: str
+    sandbox: str
+    """
+    "provider/size", as create takes it.
+    """
+    billing: Billing
+    region: Region | None
+    size: SandboxSize
+    """
+    The vCPUs and memory the provider really serves for the size asked.
+    """
+    gpu: Gpu | None
+    price_per_hour: QuotePrice
+    billed_per: QuoteBilledPer
+    template: TemplatePrice | None
+    """
+    What the template costs on this provider; null without a template.
+    """
+    device_billing: QuoteDeviceBilling | None
+    """
+    How the devices bill, apart from the sandbox's compute; null without devices.
+    """
+    estimate: QuoteEstimate | None
+    """
+    Cost of duration seconds: compute rounded the way the provider bills, devices per started minute; null without duration.
+    """
+    unmetered_charges: list[str]
+    """
+    Charges the price leaves out, e.g. egress.
+    """
+    cold_start_p50_ms: int | None
+    lifetime_s: int
+    """
+    Seconds the sandbox would live: timeout, shortened by your key's lifetime rules.
+    """
+
+
+class Template(TypedDict):
+    """
+    A template a provider starts sandboxes from: pass name as template to create.
+    """
+
+    name: str
+    provider: str
+    source: Literal["sandboxplease", "public", "yours"]
+    """
+    "sandboxplease": sandboxplease/base; "public": the provider's own; "yours": built by your provider account.
+    """
+    size: TemplateSize | None
+    """
+    The size the template sets, null when it runs at the size you ask for.
+    """
+    tools: list[str]
+    """
+    What it ships, e.g. "python 3.12.16", when known.
+    """
+    usable_on: list[Billing]
+    price: TemplatePrice
+    updated_at: str | None
+
+
 class Quote(TypedDict):
     view: Literal["public", "account"]
     """
@@ -687,16 +802,6 @@ class Quote(TypedDict):
     In the order create would try them: the first is the one it picks.
     """
     skipped: list[QuoteSkip]
-
-
-class Catalog(TypedDict):
-    devices_live: bool
-    devices: list[CatalogDevice]
-    providers: list[CatalogProvider]
-    not_supported: list[NotSupportedItem]
-    """
-    Providers SandboxPlease knows but does not route to yet.
-    """
 
 
 class TemplateList(TypedDict):
@@ -719,6 +824,7 @@ __all__ = [
     "NetworkPolicy",
     "Quote",
     "QuoteCandidate",
+    "QuoteDeviceBilling",
     "QuoteLimit",
     "QuoteSkip",
     "QuoteUnlock",
@@ -726,5 +832,7 @@ __all__ = [
     "SandboxSize",
     "Snapshot",
     "Template",
+    "TemplateBilled",
     "TemplateList",
+    "TemplatePrice",
 ]

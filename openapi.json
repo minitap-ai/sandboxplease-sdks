@@ -339,7 +339,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: The request body or query does not match the endpoint.\nunknown_sandbox: The sandbox slug names no provider in the catalog.\nunknown_size: The size is not small, standard, large, a size name of the provider, or { cpu, memory_gb }.\nno_eligible_provider: No provider passes the require, only and ignore filters, has credentials, or is healthy right now.\nunknown_provider: The provider id is not in the catalog.\nprovider_option_conflict: A provider option sets a field SandboxPlease owns, like the size, the lifetime or the credentials.\ntemplate_not_allowed: On credits, a template must be one the provider publishes to everyone.\ntoo_many_devices: The create asks for more than 3 mobile devices in one sandbox.",
+            "description": "invalid_request: The request body or query does not match the endpoint.\nunknown_sandbox: The sandbox slug names no provider in the catalog.\nunknown_size: The size is not small, standard, large, a size name of the provider, or { cpu, memory_gb }.\nno_eligible_provider: No provider passes the require, only and ignore filters, has credentials, or is healthy right now.\nunknown_provider: The provider id is not in the catalog.\nprovider_option_conflict: A provider option sets a field SandboxPlease owns, like the size, the lifetime or the credentials.\ntemplate_not_allowed: On credits, a template must be one the provider publishes to everyone.\ntemplate_price_unknown: On credits, a template runs only once its price is known: its size, and its GPU price for a GPU template.\ntoo_many_devices: The create asks for more than 3 mobile devices in one sandbox.",
             "content": {
               "application/json": {
                 "schema": {
@@ -514,7 +514,7 @@
       "post": {
         "operationId": "quote",
         "summary": "Quote a sandbox",
-        "description": "Takes the body of Create a sandbox and answers what that create would do, without starting anything: candidates are the providers it would try, in the order auto routes, each with the vCPU and memory it really serves, its price per hour (compute, GPU, devices, total), how it bills and its cold start; skipped lists the others with the same reasons create gives, and unlock says what makes one usable (own_key, enablement, credits_paused, unhealthy, balance, key_policy; null when it cannot run the request at all). Create and quote share one routing function, so the first candidate is the provider create picks and its total is the rate it bills. Without a key it quotes public prices on credits; with a key it adds your own provider keys, routing defaults, key policy and balance, and limits lists the account, workspace and key limits that apply: refuses true when the create would fail (code is its error), false when the limit only shortens the sandbox (lifetime_s per candidate), with lift saying how to lift it.",
+        "description": "Takes the body of Create a sandbox and answers what that create would do, without starting anything: candidates are the providers it would try, in the order auto routes, each with the vCPU and memory it really serves, its price per hour (compute, GPU, devices, total), how it bills and its cold start (with a template, template is that template's price on the provider: a template that brings its own size is priced at that size, a GPU template with its GPU); skipped lists the others with the same reasons create gives, and unlock says what makes one usable (own_key, enablement, credits_paused, unhealthy, balance, key_policy; null when it cannot run the request at all). Create and quote share one routing function, so the first candidate is the provider create picks and its total is the rate it bills. Without a key it quotes public prices on credits; with a key it adds your own provider keys, routing defaults, key policy and balance, and limits lists the account, workspace and key limits that apply: refuses true when the create would fail (code is its error), false when the limit only shortens the sandbox (lifetime_s per candidate), with lift saying how to lift it.",
         "tags": [
           "Sandboxes"
         ],
@@ -830,7 +830,7 @@
       "post": {
         "operationId": "quoteBatch",
         "summary": "Quote many bodies",
-        "description": "Runs Quote a sandbox for many bodies at once, as a filter sidebar needs: bodies maps your own keys to one to eight create bodies each, at most 400 bodies in all. Each key gets the providers any of its bodies routes to for you (your keys and balance when authenticated), each once at its cheapest total per hour. A body create would refuse routes nowhere.",
+        "description": "Runs Quote a sandbox for many bodies at once, as a filter sidebar needs: bodies maps your own keys to 1 to 8 create bodies each, at most 400 bodies in all. Each key gets the providers any of its bodies routes to for you (your keys and balance when authenticated), each once at its cheapest total per hour. A body create would refuse routes nowhere.",
         "tags": [
           "Sandboxes"
         ],
@@ -3229,7 +3229,7 @@
       "get": {
         "operationId": "listTemplates",
         "summary": "List templates",
-        "description": "The templates each provider starts sandboxes from, to pass as template at create: sandboxplease/base (source \"sandboxplease\"), the provider's public templates (\"public\") and, with your own provider key, the templates your provider account built (\"yours\", usable on byok only). size is the size a template sets, null when it runs at the size asked; usable_on says whether it runs on credits, on your own key, or both. providers[].any_image is true when any public container image also runs there; providers[].yours is listed, no_key, unsupported (the provider cannot list them) or unavailable (listing failed). No key needed: without one you see what runs on credits.",
+        "description": "The templates each provider starts sandboxes from, to pass as template at create: sandboxplease/base (source \"sandboxplease\"), the provider's public templates (\"public\") and, with your own provider key, the templates your provider account built (\"yours\", usable on byok only). size is the size a template sets, null when it runs at the size asked; usable_on says whether it runs on credits, on your own key, or both; price is what it costs: the provider's list price per hour at the size it runs (its own size, or standard when it runs at the size you ask), GPU included, per second with the provider's minimum, and unknown says why a template has no price yet (credits refuse it with template_price_unknown until it has one). providers[].any_image is true when any public container image also runs there; providers[].yours is listed, no_key, unsupported (the provider cannot list them) or unavailable (listing failed). No key needed: without one you see what runs on credits.",
         "tags": [
           "Catalog"
         ],
@@ -3844,6 +3844,212 @@
           "memory_gb"
         ]
       },
+      "BilledPer": {
+        "type": "object",
+        "properties": {
+          "increment_s": {
+            "type": "integer"
+          },
+          "minimum_s": {
+            "type": "integer"
+          },
+          "boot": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "increment_s",
+          "minimum_s",
+          "boot"
+        ],
+        "description": "How the provider rounds run time; boot is false when it does not bill the time the sandbox takes to start."
+      },
+      "TemplatePriceSize": {
+        "type": "object",
+        "properties": {
+          "cpu": {
+            "type": "number"
+          },
+          "memory_gb": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "cpu",
+          "memory_gb"
+        ]
+      },
+      "TemplateGpu": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "price_per_hour": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "model",
+          "count",
+          "price_per_hour"
+        ]
+      },
+      "TemplatePrice": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "sized_by": {
+            "type": "string",
+            "enum": [
+              "template",
+              "request"
+            ],
+            "description": "\"template\": it runs at its own size, size below; \"request\": at the size you ask, priced at standard in lists and at the asked size in a quote."
+          },
+          "size": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplatePriceSize"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gpu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplateGpu"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The GPU a GPU template bills, included in price_per_hour."
+          },
+          "price_per_hour": {
+            "description": "USD per hour at size, GPU included; null when unknown.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "billed_per": {
+            "$ref": "#/components/schemas/BilledPer"
+          },
+          "billing": {
+            "type": "string",
+            "enum": [
+              "credits",
+              "byok_only"
+            ],
+            "description": "\"byok_only\": it runs only on your own provider key."
+          },
+          "unknown": {
+            "description": "Why the price is unknown: credits refuse the template (template_price_unknown) until it is known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "description": "One line, e.g. \"$0.1656/hr at the size you ask (standard: 2 vCPU · 4 GB), billed per second.\""
+          }
+        },
+        "required": [
+          "provider",
+          "template",
+          "sized_by",
+          "size",
+          "gpu",
+          "price_per_hour",
+          "billed_per",
+          "billing",
+          "unknown",
+          "summary"
+        ],
+        "description": "What a template costs: the provider's list price at the size it runs, per second, GPU included."
+      },
+      "TemplateBilledSize": {
+        "type": "object",
+        "properties": {
+          "cpu": {
+            "type": "number"
+          },
+          "memory_gb": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "cpu",
+          "memory_gb"
+        ]
+      },
+      "TemplateBilledGpu": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "price_per_hour": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "model",
+          "count",
+          "price_per_hour"
+        ]
+      },
+      "TemplateBilled": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "price_per_hour": {
+            "type": "number",
+            "description": "The rate this sandbox bills, the same as its price_per_hour."
+          },
+          "size": {
+            "$ref": "#/components/schemas/TemplateBilledSize"
+          },
+          "gpu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplateBilledGpu"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "billed_per": {
+            "$ref": "#/components/schemas/BilledPer"
+          }
+        },
+        "required": [
+          "name",
+          "price_per_hour",
+          "size",
+          "gpu",
+          "billed_per"
+        ],
+        "description": "The template the sandbox started from and the rate it bills. null without a template."
+      },
       "Sandbox": {
         "type": "object",
         "properties": {
@@ -3917,6 +4123,10 @@
             "type": "number",
             "description": "USD billed so far, devices included."
           },
+          "compute_cost": {
+            "type": "number",
+            "description": "USD billed so far for the sandbox itself, without devices: cost minus device_cost."
+          },
           "fallback": {
             "anyOf": [
               {
@@ -3981,6 +4191,10 @@
             "type": "number",
             "description": "What the devices cost so far, included in cost."
           },
+          "device_minutes": {
+            "type": "integer",
+            "description": "Started minutes the devices have billed so far, rounded up (61 s bills 2); device_cost is device_minutes × device_price_per_minute."
+          },
           "ended_at": {
             "anyOf": [
               {
@@ -4007,6 +4221,17 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "template": {
+            "description": "Only on the create response.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplateBilled"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "attempts": {
@@ -4037,6 +4262,7 @@
           "billing",
           "price_per_hour",
           "cost",
+          "compute_cost",
           "fallback",
           "cold_start_ms",
           "started_at",
@@ -4046,6 +4272,7 @@
           "gpu",
           "device_price_per_minute",
           "device_cost",
+          "device_minutes",
           "ended_at",
           "end_reason",
           "from_snapshot"
@@ -4125,6 +4352,10 @@
             "type": "number",
             "description": "USD billed so far, devices included."
           },
+          "compute_cost": {
+            "type": "number",
+            "description": "USD billed so far for the sandbox itself, without devices: cost minus device_cost."
+          },
           "fallback": {
             "anyOf": [
               {
@@ -4189,6 +4420,10 @@
             "type": "number",
             "description": "What the devices cost so far, included in cost."
           },
+          "device_minutes": {
+            "type": "integer",
+            "description": "Started minutes the devices have billed so far, rounded up (61 s bills 2); device_cost is device_minutes × device_price_per_minute."
+          },
           "ended_at": {
             "anyOf": [
               {
@@ -4215,6 +4450,16 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "template": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplateBilled"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "attempts": {
@@ -4245,6 +4490,7 @@
           "billing",
           "price_per_hour",
           "cost",
+          "compute_cost",
           "fallback",
           "cold_start_ms",
           "started_at",
@@ -4254,9 +4500,11 @@
           "gpu",
           "device_price_per_minute",
           "device_cost",
+          "device_minutes",
           "ended_at",
           "end_reason",
           "from_snapshot",
+          "template",
           "attempts",
           "skipped"
         ],
@@ -4655,26 +4903,6 @@
         ],
         "description": "This key's account balance and what is left of its credit limit. Limits are null when the key has none."
       },
-      "BilledPer": {
-        "type": "object",
-        "properties": {
-          "increment_s": {
-            "type": "integer"
-          },
-          "minimum_s": {
-            "type": "integer"
-          },
-          "boot": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "increment_s",
-          "minimum_s",
-          "boot"
-        ],
-        "description": "How the provider rounds run time; boot is false when it does not bill the time the sandbox takes to start."
-      },
       "QuotePrice": {
         "type": "object",
         "properties": {
@@ -4698,6 +4926,27 @@
           "total"
         ],
         "description": "USD per hour; total is the rate the sandbox bills while it runs."
+      },
+      "QuoteDeviceBilling": {
+        "type": "object",
+        "properties": {
+          "price_per_minute": {
+            "type": "number",
+            "description": "USD per started minute for all the devices asked, together."
+          },
+          "increment_s": {
+            "type": "integer",
+            "description": "Devices bill in steps of this many seconds: 60, every started minute counts whole."
+          },
+          "rule": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "price_per_minute",
+          "increment_s",
+          "rule"
+        ]
       },
       "QuoteEstimate": {
         "type": "object",
@@ -4760,6 +5009,28 @@
           "billed_per": {
             "$ref": "#/components/schemas/BilledPer"
           },
+          "template": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplatePrice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the template costs on this provider; null without a template."
+          },
+          "device_billing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuoteDeviceBilling"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the devices bill, apart from the sandbox's compute; null without devices."
+          },
           "estimate": {
             "anyOf": [
               {
@@ -4769,7 +5040,7 @@
                 "type": "null"
               }
             ],
-            "description": "Cost of duration seconds, rounded the way the provider bills; null without duration."
+            "description": "Cost of duration seconds: compute rounded the way the provider bills, devices per started minute; null without duration."
           },
           "unmetered_charges": {
             "type": "array",
@@ -4803,6 +5074,8 @@
           "gpu",
           "price_per_hour",
           "billed_per",
+          "template",
+          "device_billing",
           "estimate",
           "unmetered_charges",
           "cold_start_p50_ms",
@@ -5936,6 +6209,9 @@
               "$ref": "#/components/schemas/Billing"
             }
           },
+          "price": {
+            "$ref": "#/components/schemas/TemplatePrice"
+          },
           "updated_at": {
             "anyOf": [
               {
@@ -5957,6 +6233,7 @@
           "size",
           "tools",
           "usable_on",
+          "price",
           "updated_at"
         ],
         "description": "A template a provider starts sandboxes from: pass name as template to create."
@@ -6723,6 +7000,7 @@
                   "unknown_size",
                   "no_eligible_provider",
                   "template_not_allowed",
+                  "template_price_unknown",
                   "provider_option_conflict",
                   "unsupported",
                   "payment_method_required",

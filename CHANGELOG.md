@@ -6,6 +6,7 @@ the new version.
 
 ## Unreleased
 
+- Response types follow the API's OpenAPI spec (`/v1/openapi.json`).
 - Response types are generated from the API's OpenAPI spec (`/v1/openapi.json`) and list every field the API returns.
   Python: `SandboxInfo` and `Catalog` are typed dicts instead of `dict[str, Any]`. `ProviderNetwork.internet` can be
   `"developer"`, and `BaseImage` providers say what `differs` from sandboxplease/base.
