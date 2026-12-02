@@ -58,7 +58,7 @@ class Gpu(TypedDict):
     vram_gb: float
 
 
-Region = Literal["eu", "us"]
+Region = Literal["eu", "us", "asia"]
 
 
 class SandboxSize(TypedDict):
@@ -165,6 +165,7 @@ FallbackReason = Literal[
     "unhealthy",
     "key_policy",
     "private_template",
+    "template_not_on_provider",
     "insufficient_balance",
     "ignored",
     "plan_limit",
@@ -583,7 +584,7 @@ class SandboxInfo(TypedDict):
     """
     region: Region | None
     """
-    "eu" or "us": the requested provider.region, else the provider's default; null when unknown.
+    "eu", "us" or "asia": the requested provider.region, else the provider's default; null when unknown.
     """
     network: NetworkPolicy | None
     """
@@ -598,6 +599,10 @@ class SandboxInfo(TypedDict):
     "running", "paused" or "killed".
     """
     billing: Billing
+    free_try: bool
+    """
+    true when it runs on the 5-minute free try of an account with no card: it costs nothing and counts against free_seconds_left.
+    """
     price_per_hour: float
     """
     USD per hour at the provider's list price, GPUs included.

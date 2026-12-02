@@ -128,7 +128,7 @@ CapabilityRequirements.persistent_volumes: Literal[True]
 CapabilityRequirements.ports: Literal[True]
 CapabilityRequirements.private_networking: Literal[True]
 CapabilityRequirements.pty: Literal[True]
-CapabilityRequirements.regions: Literal['eu', 'us', 'any', True]
+CapabilityRequirements.regions: Literal['eu', 'us', 'asia', 'any', True]
 CapabilityRequirements.registries: Literal[True]
 CapabilityRequirements.root: Literal[True]
 CapabilityRequirements.secret_store: Literal[True]
@@ -202,7 +202,7 @@ CapabilityValues.persistent_volumes: bool
 CapabilityValues.ports: bool
 CapabilityValues.private_networking: bool
 CapabilityValues.pty: bool
-CapabilityValues.regions: list[Literal['eu', 'us']]
+CapabilityValues.regions: list[Literal['eu', 'us', 'asia']]
 CapabilityValues.root: bool
 CapabilityValues.secret_store: bool
 CapabilityValues.self_hosted: bool
@@ -608,7 +608,7 @@ Device.model: NotRequired[str]
 Device.os_version: NotRequired[str]
 DeviceKind = Literal['android_phone', 'android_tablet', 'ios_simulator', 'ipad', 'apple_watch', 'iphone_duo', 'android_physical', 'android_tv', 'iphone_physical']
 Fallback = TypedDict('Fallback', {'from': str, 'reason': FallbackReason, 'message': str})
-FallbackReason = Literal['network_policy_unsupported', 'no_internet', 'unsupported_feature', 'region', 'size', 'base_image_unavailable', 'no_credentials', 'unpriced', 'byok_only', 'low_funds', 'unhealthy', 'key_policy', 'private_template', 'insufficient_balance', 'ignored', 'plan_limit', 'rate_limited', 'auth_refused', 'no_capacity', 'timeout', 'unreachable', 'provider_error', 'adapter_error', 'unavailable']
+FallbackReason = Literal['network_policy_unsupported', 'no_internet', 'unsupported_feature', 'region', 'size', 'base_image_unavailable', 'no_credentials', 'unpriced', 'byok_only', 'low_funds', 'unhealthy', 'key_policy', 'private_template', 'template_not_on_provider', 'insufficient_balance', 'ignored', 'plan_limit', 'rate_limited', 'auth_refused', 'no_capacity', 'timeout', 'unreachable', 'provider_error', 'adapter_error', 'unavailable']
 class FileEntry(TypedDict)
 FileEntry.name: str
 FileEntry.path: str
@@ -704,7 +704,7 @@ QuoteSkip.provider: str
 QuoteSkip.reason: str
 QuoteSkip.unlock: QuoteUnlock | None
 QuoteUnlock = Literal['own_key', 'enablement', 'credits_paused', 'unhealthy', 'balance', 'key_policy']
-Region = Literal['eu', 'us']
+Region = Literal['eu', 'us', 'asia']
 class SandboxInfo(TypedDict)
 SandboxInfo.attempts: NotRequired[list[Attempt]]
 SandboxInfo.billing: Billing
@@ -719,6 +719,7 @@ SandboxInfo.end_reason: str | None
 SandboxInfo.ended_at: str | None
 SandboxInfo.expires_at: str
 SandboxInfo.fallback: Fallback | None
+SandboxInfo.free_try: bool
 SandboxInfo.from_snapshot: str | None
 SandboxInfo.gpu: Gpu | None
 SandboxInfo.id: str
