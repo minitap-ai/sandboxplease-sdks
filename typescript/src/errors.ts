@@ -126,6 +126,10 @@ export class FeatureNotLiveError extends SandboxPleaseError {
 
 export class RateLimitError extends SandboxPleaseError {
   override name = "RateLimitError";
+  /** Seconds to wait before retrying, when the API says. */
+  get retryAfter(): number | undefined {
+    return (this.details as { retry_after_s?: number } | undefined)?.retry_after_s;
+  }
   /** The key policy rule that refused the call (`max_running`, `daily_cap_usd`…), when a key policy did. */
   get rule(): string | undefined {
     return (this.details as { rule?: string } | undefined)?.rule;
@@ -211,7 +215,6 @@ const byStatus: Record<number, typeof SandboxPleaseError> = {
   402: InsufficientCreditsError,
   403: PermissionDeniedError,
   404: NotFoundError,
-  409: SandboxEndedError,
   429: RateLimitError,
   502: ProviderError,
 };
@@ -219,6 +222,15 @@ const byStatus: Record<number, typeof SandboxPleaseError> = {
 type ErrorBody = {
   error?: { code?: string; message?: string; hint?: string; docs_url?: string; request_id?: string; details?: unknown };
 };
+
+/** An `{ type: "error" }` event of an exec stream, which carries the same fields as an error body. */
+export function errorFromStreamEvent(
+  event: { code?: string; message?: string; hint?: string; request_id?: string },
+  requestId?: string,
+): SandboxPleaseError {
+  const status = event.code === "internal" ? 500 : 502;
+  return errorFromResponse(status, { error: { code: "provider_error", message: "exec failed", ...event } }, requestId);
+}
 
 export function errorFromResponse(status: number, body: unknown, requestId?: string): SandboxPleaseError {
   const error = (body as ErrorBody | null)?.error;

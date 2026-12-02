@@ -1053,6 +1053,7 @@ export type QuoteUnlock = "own_key" | "enablement" | "credits_paused" | "unhealt
 export class RateLimitError extends SandboxPleaseError {
     // (undocumented)
     name: string;
+    get retryAfter(): number | undefined;
     get rule(): string | undefined;
 }
 

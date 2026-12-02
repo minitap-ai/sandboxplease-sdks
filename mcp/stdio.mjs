@@ -17,7 +17,17 @@ const headers = {
 let protocolVersion;
 
 const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
-const fail = (id, message) => id !== undefined && send({ jsonrpc: "2.0", id, error: { code: -32000, message } });
+const fail = (id, message, data) =>
+  id !== undefined && send({ jsonrpc: "2.0", id, error: { code: -32000, message, ...(data ? { data } : {}) } });
+
+// The API error's reason first, then what to do next; the whole error rides along as `data`.
+function describe(error) {
+  const lines = [`[${error.code}] ${error.message}`];
+  if (error.hint) lines.push(`hint: ${error.hint}`);
+  if (error.upgrade_url) lines.push(`upgrade: ${error.upgrade_url}`);
+  if (error.request_id) lines.push(`request: ${error.request_id}`);
+  return lines.join("\n");
+}
 
 async function forward(line) {
   let message;
@@ -36,7 +46,8 @@ async function forward(line) {
     const body = await res.json().catch(() => undefined);
     if (!res.ok) {
       const error = body?.error;
-      return fail(message.id, error ? `${error.message}. ${error.hint}` : `${url} answered HTTP ${res.status}`);
+      if (error?.message) return fail(message.id, describe(error), error);
+      return fail(message.id, `${url} answered HTTP ${res.status} without an error body. Retry in a minute.`);
     }
     if (message.method === "initialize") protocolVersion = body?.result?.protocolVersion;
     for (const reply of Array.isArray(body) ? body : [body]) send(reply);

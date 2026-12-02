@@ -1,4 +1,4 @@
-import { AuthenticationError, CommandError, ProviderError, surface } from "./errors.js";
+import { AuthenticationError, CommandError, errorFromStreamEvent, surface } from "./errors.js";
 import { Http } from "./http.js";
 import { ndjson } from "./ndjson.js";
 import type {
@@ -155,7 +155,7 @@ export class Sandbox {
     });
     const result: ExecResult = { stdout: "", stderr: "", exitCode: -1 };
     for await (const event of ndjson(res.body!)) {
-      const e = event as { type: string; data?: string; exit_code?: number; message?: string };
+      const e = event as { type: string; data?: string; exit_code?: number; code?: string; message?: string };
       if (e.type === "stdout") {
         result.stdout += e.data;
         onStdout?.(e.data!);
@@ -163,7 +163,7 @@ export class Sandbox {
         result.stderr += e.data;
         onStderr?.(e.data!);
       } else if (e.type === "exit") result.exitCode = e.exit_code!;
-      else if (e.type === "error") throw new ProviderError(502, "provider_error", e.message ?? "exec failed");
+      else if (e.type === "error") throw errorFromStreamEvent(e, res.headers.get("x-request-id") ?? undefined);
     }
     if (check && result.exitCode !== 0) throw new CommandError(cmd, result.exitCode, result.stdout, result.stderr);
     return result;
