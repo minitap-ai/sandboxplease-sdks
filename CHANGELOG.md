@@ -6,6 +6,8 @@ the new version.
 
 ## Unreleased
 
+## 0.5.0 (2026-12-02)
+
 - Capability types follow the API catalog: updated values and descriptions.
 
 ## 0.4.0 (2026-12-02)
