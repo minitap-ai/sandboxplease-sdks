@@ -6,6 +6,8 @@ the new version.
 
 ## Unreleased
 
+## 0.4.0 (2026-12-02)
+
 - A 409 other than `sandbox_ended` (`device_booting`, `byok_key_missing`, `feature_not_live`…) no longer throws
   `SandboxEndedError`: the sandbox is still there. Branch on `code`.
 - An error during `exec` carries the API's `code`, `hint` and request id; a failure on SandboxPlease's side is no
