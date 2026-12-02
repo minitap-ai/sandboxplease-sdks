@@ -389,6 +389,7 @@ class ProviderError(SandboxPleaseError)
 ProviderError.attempts: list[dict[str, Any]]
 ProviderError.skipped: list[dict[str, str]]
 class RateLimitError(SandboxPleaseError)
+RateLimitError.retry_after: float | None
 RateLimitError.rule: str | None
 class SandboxEndedError(SandboxPleaseError)
 class SandboxPausedError(SandboxPleaseError)

@@ -20,10 +20,11 @@ from sandboxplease import (
     PermissionDeniedError,
     ProviderError,
     RateLimitError,
+    SandboxEndedError,
     SandboxPausedError,
     SandboxPlease,
 )
-from sandboxplease._errors import SandboxPleaseError, error_from_response
+from sandboxplease._errors import SandboxPleaseError, error_from_response, error_from_stream_event
 from sandboxplease._shared import ExecCollector, backoff_delay
 
 
@@ -467,3 +468,36 @@ async def test_async_client_lists_templates():
             lambda request: httpx.Response(200, json=TEMPLATES if request.url.path == "/v1/templates" else {})
         )
         assert (await sp.templates.list(provider="e2b"))["data"][0]["name"] == "my-app"
+
+
+def test_calls_a_sandbox_ended_only_when_the_api_says_so():
+    booting = error_from_response(409, {"error": {"code": "device_booting", "message": "still booting"}})
+    assert not isinstance(booting, SandboxEndedError)
+    assert booting.code == "device_booting"
+    assert isinstance(error_from_response(409, {"error": {"code": "sandbox_ended", "message": "x"}}), SandboxEndedError)
+
+
+def test_rate_limit_says_how_long_to_wait():
+    limited = error_from_response(
+        429, {"error": {"code": "rate_limited", "message": "x", "details": {"retry_after_s": 12}}}
+    )
+    assert isinstance(limited, RateLimitError)
+    assert limited.retry_after == 12
+
+
+def test_exec_stream_error_keeps_the_events_code_hint_and_request_id():
+    collector = ExecCollector(None, None)
+    event = {
+        "type": "error",
+        "code": "internal",
+        "message": "broke on our side",
+        "hint": "Run it again",
+        "request_id": "req_1",
+    }
+    with pytest.raises(SandboxPleaseError) as raised:
+        collector.feed(json.dumps(event))
+    assert not isinstance(raised.value, ProviderError)
+    assert raised.value.status == 500
+    assert raised.value.hint == "Run it again"
+    assert raised.value.request_id == "req_1"
+    assert isinstance(error_from_stream_event({"message": "e2b: boom"}), ProviderError)

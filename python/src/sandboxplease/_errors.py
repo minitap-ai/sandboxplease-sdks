@@ -130,6 +130,11 @@ class FeatureNotLiveError(SandboxPleaseError):
 
 class RateLimitError(SandboxPleaseError):
     @property
+    def retry_after(self) -> float | None:
+        """Seconds to wait before retrying, when the API says."""
+        return self._detail("retry_after_s")
+
+    @property
     def rule(self) -> str | None:
         """The key policy rule that refused the call (``max_running``, ``daily_cap_usd``...), when a key policy did."""
         return self._detail("rule")
@@ -225,7 +230,6 @@ _BY_STATUS: dict[int, type[SandboxPleaseError]] = {
     402: InsufficientCreditsError,
     403: PermissionDeniedError,
     404: NotFoundError,
-    409: SandboxEndedError,
     429: RateLimitError,
     502: ProviderError,
 }
@@ -243,4 +247,12 @@ def error_from_response(status: int, body: Any, request_id: str | None = None) -
         docs_url=error.get("docs_url"),
         request_id=error.get("request_id") or request_id,
         details=error.get("details"),
+    )
+
+
+def error_from_stream_event(event: dict[str, Any], request_id: str | None = None) -> SandboxPleaseError:
+    """An ``{"type": "error"}`` event of an exec stream, which carries the same fields as an error body."""
+    status = 500 if event.get("code") == "internal" else 502
+    return error_from_response(
+        status, {"error": {"code": "provider_error", "message": "exec failed", **event}}, request_id
     )

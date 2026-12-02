@@ -9,7 +9,13 @@ from typing import Any
 
 import httpx
 
-from ._errors import APIConnectionError, AuthenticationError, CommandError, ProviderError, error_from_response
+from ._errors import (
+    APIConnectionError,
+    AuthenticationError,
+    CommandError,
+    error_from_response,
+    error_from_stream_event,
+)
 from ._types import (
     AnyExecOptions,
     AnyProviderOptions,
@@ -153,7 +159,7 @@ class ExecCollector:
         elif kind == "exit":
             self._exit_code = event["exit_code"]
         elif kind == "error":
-            raise ProviderError(502, "provider_error", event.get("message") or "exec failed")
+            raise error_from_stream_event(event)
 
     def result(self, cmd: str, check: bool) -> ExecResult:
         result = ExecResult("".join(self._stdout), "".join(self._stderr), self._exit_code)

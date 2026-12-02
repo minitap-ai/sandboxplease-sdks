@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorFromResponse } from "../src/errors.js";
+import { errorFromResponse, errorFromStreamEvent } from "../src/errors.js";
 import {
   AuthenticationError,
   InsufficientCreditsError,
@@ -9,11 +9,44 @@ import {
   PermissionDeniedError,
   ProviderError,
   RateLimitError,
+  SandboxEndedError,
   SandboxPausedError,
   SandboxPleaseError,
 } from "../src/index.js";
 
 describe("errorFromResponse", () => {
+  it("calls a sandbox ended only when the API says so, not for every 409", () => {
+    const booting = errorFromResponse(409, {
+      error: { code: "device_booting", message: "The device is still booting" },
+    });
+    expect(booting).not.toBeInstanceOf(SandboxEndedError);
+    expect(booting.code).toBe("device_booting");
+    expect(errorFromResponse(409, { error: { code: "sandbox_ended", message: "x" } })).toBeInstanceOf(
+      SandboxEndedError,
+    );
+  });
+
+  it("says how long to wait on a rate limit", () => {
+    const limited = errorFromResponse(429, {
+      error: { code: "rate_limited", message: "x", details: { retry_after_s: 12 } },
+    });
+    expect((limited as RateLimitError).retryAfter).toBe(12);
+  });
+
+  it("builds an exec stream error from the event's code, hint and request id", () => {
+    const broke = errorFromStreamEvent({
+      code: "internal",
+      message: "The command stream broke on our side",
+      hint: "Run the command again",
+      request_id: "req_1",
+    });
+    expect(broke).not.toBeInstanceOf(ProviderError);
+    expect(broke.status).toBe(500);
+    expect(broke.hint).toBe("Run the command again");
+    expect(broke.requestId).toBe("req_1");
+    expect(errorFromStreamEvent({ message: "e2b: boom" })).toBeInstanceOf(ProviderError);
+  });
+
   it("maps API error codes to typed errors carrying their details", () => {
     const noProvider = errorFromResponse(400, {
       error: {

@@ -6,6 +6,14 @@ the new version.
 
 ## Unreleased
 
+- A 409 other than `sandbox_ended` (`device_booting`, `byok_key_missing`, `feature_not_live`…) no longer throws
+  `SandboxEndedError`: the sandbox is still there. Branch on `code`.
+- An error during `exec` carries the API's `code`, `hint` and request id; a failure on SandboxPlease's side is no
+  longer reported as a `ProviderError`.
+- `RateLimitError.retryAfter` / `retry_after`: the seconds the API asks you to wait, when it says.
+- MCP over stdio: a refused call shows the error code, the hint, the upgrade link and the request id, and passes the
+  whole API error as `data`.
+
 - Response types follow the API's OpenAPI spec (`/v1/openapi.json`).
 - Response types are generated from the API's OpenAPI spec (`/v1/openapi.json`) and list every field the API returns.
   Python: `SandboxInfo` and `Catalog` are typed dicts instead of `dict[str, Any]`. `ProviderNetwork.internet` can be
