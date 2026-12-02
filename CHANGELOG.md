@@ -6,6 +6,8 @@ the new version.
 
 ## Unreleased
 
+- Capability types follow the API catalog: updated values and descriptions.
+
 ## 0.4.0 (2026-12-02)
 
 - A 409 other than `sandbox_ended` (`device_booting`, `byok_key_missing`, `feature_not_live`…) no longer throws

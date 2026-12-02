@@ -257,7 +257,7 @@ class CapabilityRequirements(TypedDict, total=False):
     """Mobile devices: Attach Android and iOS devices to the sandbox. Only miniSandbox sandboxes take devices."""
     isolation: Literal["microvm", "gvisor", "container"]
     """Isolation: What separates your sandbox from others on the same machine, strongest first. Ranked best first: asking for one accepts it or better."""
-    regions: Literal["eu", "us", "any", True]
+    regions: Literal["eu", "us", "asia", "any", True]
     """Regions: Where sandboxes run. ``"any"`` (or ``true``) accepts any value."""
     locations: str | Literal[True]
     """Data centers: The cities sandboxes run in. ``"any"`` (or ``true``) accepts any value."""
@@ -391,7 +391,7 @@ class CapabilityValues(TypedDict):
     code_interpreter: bool
     mobile_devices: bool
     isolation: Literal["microvm", "gvisor", "container"]
-    regions: list[Literal["eu", "us"]]
+    regions: list[Literal["eu", "us", "asia"]]
     locations: list[str]
     eu_data_residency: bool
     soc2: bool

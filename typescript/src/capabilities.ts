@@ -257,7 +257,7 @@ export interface CapabilityRequirements {
   /** Isolation: What separates your sandbox from others on the same machine, strongest first. Ranked best first: asking for one accepts it or better. */
   isolation?: "microvm" | "gvisor" | "container";
   /** Regions: Where sandboxes run. `"any"` (or `true`) accepts any value. */
-  regions?: "eu" | "us" | "any" | true;
+  regions?: "eu" | "us" | "asia" | "any" | true;
   /** Data centers: The cities sandboxes run in. `"any"` (or `true`) accepts any value. */
   locations?: string | true;
   /** EU data residency: Sandboxes and their data can be kept in the EU. */
@@ -375,7 +375,7 @@ export interface CapabilityValues {
   code_interpreter: boolean;
   mobile_devices: boolean;
   isolation: "microvm" | "gvisor" | "container";
-  regions: ("eu" | "us")[];
+  regions: ("eu" | "us" | "asia")[];
   locations: string[];
   eu_data_residency: boolean;
   soc2: boolean;

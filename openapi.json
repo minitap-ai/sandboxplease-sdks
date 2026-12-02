@@ -292,7 +292,8 @@
                         "type": "string",
                         "enum": [
                           "eu",
-                          "us"
+                          "us",
+                          "asia"
                         ]
                       }
                     }
@@ -359,7 +360,7 @@
             }
           },
           "402": {
-            "description": "insufficient_credits: The balance cannot cover 10 minutes of the cheapest matching sandbox.\nkey_limit_reached: This key used up its credit limit for the period, or its daily cap.",
+            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day from one network) does not cover this request; the body carries upgrade_url and free_seconds_left.\ninsufficient_credits: The balance cannot cover 10 minutes of the cheapest matching sandbox.\nkey_limit_reached: This key used up its credit limit for the period, or its daily cap.",
             "content": {
               "application/json": {
                 "schema": {
@@ -749,7 +750,8 @@
                         "type": "string",
                         "enum": [
                           "eu",
-                          "us"
+                          "us",
+                          "asia"
                         ]
                       }
                     }
@@ -1079,7 +1081,8 @@
                                 "type": "string",
                                 "enum": [
                                   "eu",
-                                  "us"
+                                  "us",
+                                  "asia"
                                 ]
                               }
                             }
@@ -1488,6 +1491,16 @@
               }
             }
           },
+          "402": {
+            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day from one network) does not cover this request; the body carries upgrade_url and free_seconds_left.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "403": {
             "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
             "content": {
@@ -1720,6 +1733,16 @@
           },
           "401": {
             "description": "unauthorized: No API key was sent.\ninvalid_key: The API key is unknown, revoked or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day from one network) does not cover this request; the body carries upgrade_url and free_seconds_left.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3023,7 +3046,7 @@
       "post": {
         "operationId": "deviceLogin",
         "summary": "Start a device login",
-        "description": "For an agent or CLI without a key. Agents: send verification_url (it carries user_code) to the person as a chat message and end your turn; tool output is not visible to them. Poll the token endpoint only once they say they approved. The code expires after expires_in seconds, and an approved code can be claimed for that long again. No key needed.",
+        "description": "For an agent or CLI without a key. Agents: send message (it carries verification_url and user_code) to the person word for word as a chat message and end your turn; tool output is not visible to them. Poll the token endpoint only once they say they approved. The code expires after expires_in seconds, and an approved code can be claimed for that long again. No key needed.",
         "tags": [
           "Keys and login"
         ],
@@ -3616,7 +3639,8 @@
         "type": "string",
         "enum": [
           "eu",
-          "us"
+          "us",
+          "asia"
         ]
       },
       "SizeName": {
@@ -3666,6 +3690,7 @@
           "unhealthy",
           "key_policy",
           "private_template",
+          "template_not_on_provider",
           "insufficient_balance",
           "ignored",
           "plan_limit",
@@ -4086,7 +4111,7 @@
                 "type": "null"
               }
             ],
-            "description": "\"eu\" or \"us\": the requested provider.region, else the provider's default; null when unknown."
+            "description": "\"eu\", \"us\" or \"asia\": the requested provider.region, else the provider's default; null when unknown."
           },
           "network": {
             "anyOf": [
@@ -4114,6 +4139,10 @@
           },
           "billing": {
             "$ref": "#/components/schemas/Billing"
+          },
+          "free_try": {
+            "type": "boolean",
+            "description": "true when it runs on the 5-minute free try of an account with no card: it costs nothing and counts against free_seconds_left."
           },
           "price_per_hour": {
             "type": "number",
@@ -4260,6 +4289,7 @@
           "size",
           "status",
           "billing",
+          "free_try",
           "price_per_hour",
           "cost",
           "compute_cost",
@@ -4315,7 +4345,7 @@
                 "type": "null"
               }
             ],
-            "description": "\"eu\" or \"us\": the requested provider.region, else the provider's default; null when unknown."
+            "description": "\"eu\", \"us\" or \"asia\": the requested provider.region, else the provider's default; null when unknown."
           },
           "network": {
             "anyOf": [
@@ -4343,6 +4373,10 @@
           },
           "billing": {
             "$ref": "#/components/schemas/Billing"
+          },
+          "free_try": {
+            "type": "boolean",
+            "description": "true when it runs on the 5-minute free try of an account with no card: it costs nothing and counts against free_seconds_left."
           },
           "price_per_hour": {
             "type": "number",
@@ -4488,6 +4522,7 @@
           "size",
           "status",
           "billing",
+          "free_try",
           "price_per_hour",
           "cost",
           "compute_cost",
@@ -5286,7 +5321,9 @@
       "CapabilityFact": {
         "type": "object",
         "properties": {
-          "value": {},
+          "value": {
+            "description": "The fact; null when unknown, \"unlimited\" for a maximum the provider does not set."
+          },
           "source": {
             "type": "string"
           },
@@ -5298,6 +5335,22 @@
               "string",
               "null"
             ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "roadmap": {
+            "type": "string",
+            "enum": [
+              "later",
+              "not_planned",
+              "needs_enablement"
+            ]
+          },
+          "raised_on_request": {
+            "description": "The value is a default the provider raises on request, not a hard limit.",
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [
@@ -6938,6 +6991,10 @@
           "verification_url": {
             "type": "string"
           },
+          "message": {
+            "type": "string",
+            "description": "What to tell the person, word for word, in a chat message."
+          },
           "interval": {
             "type": "integer",
             "description": "Seconds to wait between polls."
@@ -6951,6 +7008,7 @@
           "device_code",
           "user_code",
           "verification_url",
+          "message",
           "interval",
           "expires_in"
         ]
@@ -7008,6 +7066,7 @@
                   "invalid_key",
                   "invalid_session",
                   "insufficient_credits",
+                  "upgrade_required",
                   "key_limit_reached",
                   "policy_violation",
                   "policy_limit_reached",
@@ -7064,6 +7123,14 @@
               "request_id": {
                 "type": "string",
                 "description": "Quote it to support."
+              },
+              "upgrade_url": {
+                "description": "On upgrade_required: where a person adds a card to leave the free try.",
+                "type": "string"
+              },
+              "free_seconds_left": {
+                "description": "On upgrade_required: seconds of the 5-minute free try left.",
+                "type": "integer"
               },
               "details": {
                 "description": "Machine-readable context, e.g. skipped providers on no_eligible_provider."

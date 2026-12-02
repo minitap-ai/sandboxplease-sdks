@@ -144,7 +144,7 @@ export interface CapabilityRequirements {
     ports?: true;
     private_networking?: true;
     pty?: true;
-    regions?: "eu" | "us" | "any" | true;
+    regions?: "eu" | "us" | "asia" | "any" | true;
     registries?: true;
     root?: true;
     secret_store?: true;
@@ -276,7 +276,7 @@ export interface CapabilityValues {
     // (undocumented)
     pty: boolean;
     // (undocumented)
-    regions: ("eu" | "us")[];
+    regions: ("eu" | "us" | "asia")[];
     // (undocumented)
     root: boolean;
     // (undocumented)
@@ -694,7 +694,7 @@ export interface Fallback {
 }
 
 // @public
-export type FallbackReason = "network_policy_unsupported" | "no_internet" | "unsupported_feature" | "region" | "size" | "base_image_unavailable" | "no_credentials" | "unpriced" | "byok_only" | "low_funds" | "unhealthy" | "key_policy" | "private_template" | "insufficient_balance" | "ignored" | "plan_limit" | "rate_limited" | "auth_refused" | "no_capacity" | "timeout" | "unreachable" | "provider_error" | "adapter_error" | "unavailable";
+export type FallbackReason = "network_policy_unsupported" | "no_internet" | "unsupported_feature" | "region" | "size" | "base_image_unavailable" | "no_credentials" | "unpriced" | "byok_only" | "low_funds" | "unhealthy" | "key_policy" | "private_template" | "template_not_on_provider" | "insufficient_balance" | "ignored" | "plan_limit" | "rate_limited" | "auth_refused" | "no_capacity" | "timeout" | "unreachable" | "provider_error" | "adapter_error" | "unavailable";
 
 // @public
 export type Feature = "pause" | "ports" | "fork" | "snapshot" | "custom_image" | "mobile_devices" | "internet" | "registries";
@@ -1058,7 +1058,7 @@ export class RateLimitError extends SandboxPleaseError {
 }
 
 // @public (undocumented)
-export type Region = "eu" | "us";
+export type Region = "eu" | "us" | "asia";
 
 // @public
 export type RequireName = "pause" | "pause_keeps_memory" | "fork" | "snapshot" | "checkpoint" | "idle_auto_stop" | "persistent_volumes" | "extend_timeout" | "gpu" | "arch" | "os" | "root" | "docker" | "nested_virtualization" | "custom_image" | "templates" | "base_image" | "languages" | "secret_store" | "git_helpers" | "egress_deny_all" | "egress_allowlist" | "ports" | "inbound_auth" | "static_ip" | "private_networking" | "ipv6" | "custom_domains" | "streaming_exec" | "pty" | "background_processes" | "file_watch" | "ssh" | "desktop" | "browser" | "code_interpreter" | "mobile_devices" | "regions" | "locations" | "eu_data_residency" | "soc2" | "iso27001" | "hipaa" | "dpa" | "self_hosted" | "metrics" | "logs" | "webhooks" | "log_streaming" | "support" | "spot" | "free_tier" | "snapshots" | "internet" | "registries";
@@ -1138,6 +1138,7 @@ export interface SandboxInfo {
     ended_at: string | null;
     expires_at: string;
     fallback: Fallback | null;
+    free_try: boolean;
     from_snapshot: string | null;
     gpu: Gpu | null;
     id: string;
@@ -1393,7 +1394,7 @@ export interface VercelOptions extends CommonProviderOptions {
 }
 
 // @public (undocumented)
-export const VERSION = "0.4.0";
+export const VERSION = "0.5.0";
 
 // (No @packageDocumentation comment for this package)
 
