@@ -139,6 +139,22 @@ Copies run on the snapshot's provider, size and region, with no fallback. `sp.sn
 `sp.snapshots.get(snapshot_id)` read them back; a snapshot expires after 7 days. With `AsyncSandboxPlease`, run the
 copies with `asyncio.gather`.
 
+## Live view
+
+Let a person watch and take over the sandbox's desktop (a sign-in, a CAPTCHA, a visual check): get a link and give it
+to them. It opens in their web browser for an hour, with no key in it; anyone with it sees the screen, so send it only
+to that person. `view_only=True` lets them watch without control, `kind="browser"` shows only the browser. Needs a
+sandbox with a desktop: create it with `provider={"require": ["live_view"]}`, or with the desktop template the catalog
+names for its provider.
+
+```python
+with sp.sandboxes.create(sandbox="e2b", template="desktop") as sbx:
+    link = sbx.live_view()
+    print(f"Open {link['url']} to watch and control the sandbox (until {link['expires_at']})")
+```
+
+Guide: https://sandboxplease.com/docs/live-view
+
 ## Mobile devices
 
 Attach cloud devices to an onshore.sh sandbox (the only provider that takes them). Your agent drives them from inside
