@@ -412,7 +412,7 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nnew_account_limit: Accounts younger than 7 days run at most 3 sandboxes, 1 hour each, and top up at most $50 a day.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nnew_account_limit: Accounts younger than 7 days run at most 3 sandboxes, 1 hour each, and top up at most $1,000 a day.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3108,6 +3108,297 @@
         }
       }
     },
+    "/v1/sandboxes/{id}/live-view": {
+      "post": {
+        "operationId": "liveView",
+        "summary": "Get a live view link",
+        "description": "A link for a person to watch and control the sandbox's desktop, or only its browser, live in a web page. Give it to the human: it opens on SandboxPlease and never shows a provider key. It works for 1 hour, and anyone with it sees the screen; view_only: true lets them watch without control. Create the sandbox with provider: { require: [\"live_view\"] }, or with the desktop template of a provider listed in /docs/live-view. The live view costs nothing more and does not extend the sandbox's timeout.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The sandbox id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "description": "desktop (the default) or browser: only the browser window.",
+                    "default": "desktop",
+                    "type": "string",
+                    "enum": [
+                      "desktop",
+                      "browser"
+                    ]
+                  },
+                  "view_only": {
+                    "description": "true: the person watches, without mouse or keyboard. Default false.",
+                    "default": false,
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The link to give a person.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveViewLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.\nunsupported: The sandbox's provider does not have this feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: No API key was sent.\ninvalid_key: The API key is unknown, revoked or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day from one network) does not cover this request; the body carries upgrade_url and free_seconds_left.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/live-view/session": {
+      "post": {
+        "operationId": "liveViewSession",
+        "summary": "Open a live view session",
+        "description": "What the live view page calls on each connect and reconnect: it trades the token of a live view link for the provider's viewer URL, to embed in an iframe. It takes no API key, the token is the permission; at most 30 a minute per link. Answers desktop_booting while the desktop starts.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "description": "The t= fragment of the live view link.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The provider's viewer to embed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveViewSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.\nunsupported: The sandbox's provider does not have this feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "live_view_link_invalid: The live view link is expired, changed or for another sandbox.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndesktop_booting: The sandbox's desktop is still starting: its live view opens once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sandboxes/{id}/devices/{device}/screen": {
       "get": {
         "operationId": "deviceScreen",
@@ -3509,6 +3800,943 @@
         }
       }
     },
+    "/v1/sandboxes/{id}/builds": {
+      "post": {
+        "operationId": "createBuild",
+        "summary": "Build a mobile app",
+        "description": "Build the Android or iOS app in a folder of an onshore.sh sandbox (create it with provider: { require: [\"app_builds\"] }) on a cloud builder, and install it on the sandbox's device of that platform. Answers at once with the build; poll it until it ended. The folder's source is sent to the builder (incrementally, .gitignore respected); secret-like files (.env, *.pem, *.keystore) are not sent unless include_secrets is true, and excluded lists them. On credits, the builder bills per started minute at onshore.sh's list price, building or idle, and the balance must cover 10 minutes of building; it is released after 5 minutes without a build. On your own onshore.sh key, onshore.sh bills you and SandboxPlease bills nothing. The builder runs outside the EU; the account's first build answers with notice, which says so.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The sandbox id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "platform": {
+                    "description": "android or ios.",
+                    "type": "string",
+                    "enum": [
+                      "android",
+                      "ios"
+                    ]
+                  },
+                  "path": {
+                    "description": "The project folder inside the sandbox.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  },
+                  "install": {
+                    "description": "\"auto\" (default): on the sandbox's one device of that platform; \"none\"; or a device id from the sandbox's devices.",
+                    "default": "auto",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "auto",
+                          "none"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^dev_[A-Za-z0-9_-]{1,64}$"
+                      }
+                    ]
+                  },
+                  "clean": {
+                    "type": "boolean"
+                  },
+                  "timeout_s": {
+                    "description": "60 to 3600 seconds (default 1800).",
+                    "default": 1800,
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 3600
+                  },
+                  "include": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    }
+                  },
+                  "include_secrets": {
+                    "type": "boolean"
+                  },
+                  "replace": {
+                    "description": "Cancel a build already running on this platform's builder instead of answering build_busy.",
+                    "type": "boolean"
+                  },
+                  "android": {
+                    "type": "object",
+                    "properties": {
+                      "task": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "module": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "ios": {
+                    "type": "object",
+                    "properties": {
+                      "scheme": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "workspace": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "project": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "configuration": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "expo_app_dir": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "platform",
+                  "path"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The build, started: poll it until it ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedBuild"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: No API key was sent.\ninvalid_key: The API key is unknown, revoked or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day from one network) does not cover this request; the body carries upgrade_url and free_seconds_left.\ninsufficient_credits: The balance cannot cover 10 minutes of the cheapest matching sandbox.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nprovider_terms_required: The provider account behind your own key has not accepted the provider's current cloud devices terms.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.\nfeature_not_live: The feature is not open yet; your request for access was recorded.\nbuild_busy: A build already runs on this platform's builder in the sandbox.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "feature_not_supported: The sandbox's provider does not have this feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.\nbuilder_quota_exceeded: The provider runs as many builders at once as it allows right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "builder_unavailable: The provider has no builder free right now.\nbuilds_unavailable: App builds are temporarily unavailable on our side; we were alerted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listBuilds",
+        "summary": "List builds",
+        "description": "The sandbox's builds, newest first, and its builders with their per-minute price (building, idle) and what they cost so far.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The sandbox id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sandbox's builds and builders.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: No API key was sent.\ninvalid_key: The API key is unknown, revoked or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nprovider_terms_required: The provider account behind your own key has not accepted the provider's current cloud devices terms.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "feature_not_supported: The sandbox's provider does not have this feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "builds_unavailable: App builds are temporarily unavailable on our side; we were alerted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/builds/{build}": {
+      "get": {
+        "operationId": "getBuild",
+        "summary": "Get a build",
+        "description": "A build's status. Once it ended (succeeded, failed, cancelled, timed_out or lost) it also has errors, its compile errors with file, line and column, and log_tail, the end of its log.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The sandbox id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "build",
+            "in": "path",
+            "required": true,
+            "description": "The build id, from the build's create or the list.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The build; once ended, with its errors and log tail.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Build"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: No API key was sent.\ninvalid_key: The API key is unknown, revoked or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nprovider_terms_required: The provider account behind your own key has not accepted the provider's current cloud devices terms.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "feature_not_supported: The sandbox's provider does not have this feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "builds_unavailable: App builds are temporarily unavailable on our side; we were alerted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/builds/{build}/logs": {
+      "get": {
+        "operationId": "buildLogs",
+        "summary": "Get a build's log",
+        "description": "The full log of an ended build, as plain text. Answers build_running while it runs.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The sandbox id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "build",
+            "in": "path",
+            "required": true,
+            "description": "The build id, from the build's create or the list.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The full log of the ended build.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "text/plain"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: No API key was sent.\ninvalid_key: The API key is unknown, revoked or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nprovider_terms_required: The provider account behind your own key has not accepted the provider's current cloud devices terms.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.\nbuild_running: The build is still running: its full log is ready once it ends.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "feature_not_supported: The sandbox's provider does not have this feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "builds_unavailable: App builds are temporarily unavailable on our side; we were alerted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/builds/{build}/cancel": {
+      "post": {
+        "operationId": "cancelBuild",
+        "summary": "Cancel a build",
+        "description": "Stop a build. Cancelling an ended build changes nothing.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The sandbox id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "build",
+            "in": "path",
+            "required": true,
+            "description": "The build id, from the build's create or the list.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The cancelled build.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Build"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: No API key was sent.\ninvalid_key: The API key is unknown, revoked or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nprovider_terms_required: The provider account behind your own key has not accepted the provider's current cloud devices terms.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "feature_not_supported: The sandbox's provider does not have this feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "builds_unavailable: App builds are temporarily unavailable on our side; we were alerted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/key": {
       "get": {
         "operationId": "getKey",
@@ -3818,7 +5046,7 @@
       "get": {
         "operationId": "catalog",
         "summary": "List providers",
-        "description": "Every provider with its capabilities (each with its source, how it was verified and when), sizes, list prices, cold start and 30-day uptime, without the failures our own account caused (cold_start_p50_ms is the figure sort latency routes by, as cold_start_basis says: a standard sandbox's benchmarked time to a first command, else the median of the day's probes; cold_start_p95_ms is the 30-day tail), and every mobile device kind with its price per minute. access says how the caller reaches each provider with no filter, as Quote a sandbox routes the default body: credits, own_key (your provider key), byok_only, credits_paused, unavailable (message and unlock say why) or hidden (it cannot run the default request). No key needed: without one, access is what anyone sees.",
+        "description": "Every provider with its capabilities (each with its source, how it was verified and when), sizes, list prices, cold start and 30-day uptime, without the failures our own account caused (cold_start_p50_ms is the figure sort latency routes by, as cold_start_basis says: a standard sandbox's benchmarked time to a first command, else the median of the day's probes; cold_start_p95_ms is the 30-day tail), every mobile device kind with its price per minute, and the app builder prices per platform (building and idle, per started minute). access says how the caller reaches each provider with no filter, as Quote a sandbox routes the default body: credits, own_key (your provider key), byok_only, credits_paused, unavailable (message and unlock say why) or hidden (it cannot run the default request). No key needed: without one, access is what anyone sees.",
         "tags": [
           "Catalog"
         ],
@@ -4453,7 +5681,7 @@
             "tokenUrl": "https://api.sandboxplease.com/oauth/token",
             "scopes": {
               "sandboxes:read": "See your sandboxes, snapshots and templates, read their files and device screens, and price sandboxes",
-              "sandboxes:write": "Start, pause, resume, snapshot and kill sandboxes, run commands, write files, use devices and open ports",
+              "sandboxes:write": "Start, pause, resume, snapshot and kill sandboxes, run commands, write files, use devices, open ports and share live views",
               "account:read": "See your credit balance and this key's spending limit"
             }
           }
@@ -5016,11 +6244,11 @@
           },
           "cost": {
             "type": "number",
-            "description": "USD billed so far, devices included."
+            "description": "USD billed so far, devices and app builders included."
           },
           "compute_cost": {
             "type": "number",
-            "description": "USD billed so far for the sandbox itself, without devices: cost minus device_cost."
+            "description": "USD billed so far for the sandbox itself, without devices and app builders: cost minus device_cost and builder_cost."
           },
           "fallback": {
             "anyOf": [
@@ -5089,6 +6317,10 @@
           "device_minutes": {
             "type": "integer",
             "description": "Started minutes the devices have billed so far, rounded up (61 s bills 2); device_cost is device_minutes × device_price_per_minute."
+          },
+          "builder_cost": {
+            "type": "number",
+            "description": "What its app builders cost so far on credits, included in cost; 0 on your own provider key, where the provider bills you."
           },
           "ended_at": {
             "anyOf": [
@@ -5169,6 +6401,7 @@
           "device_price_per_minute",
           "device_cost",
           "device_minutes",
+          "builder_cost",
           "ended_at",
           "end_reason",
           "from_snapshot"
@@ -5250,11 +6483,11 @@
           },
           "cost": {
             "type": "number",
-            "description": "USD billed so far, devices included."
+            "description": "USD billed so far, devices and app builders included."
           },
           "compute_cost": {
             "type": "number",
-            "description": "USD billed so far for the sandbox itself, without devices: cost minus device_cost."
+            "description": "USD billed so far for the sandbox itself, without devices and app builders: cost minus device_cost and builder_cost."
           },
           "fallback": {
             "anyOf": [
@@ -5323,6 +6556,10 @@
           "device_minutes": {
             "type": "integer",
             "description": "Started minutes the devices have billed so far, rounded up (61 s bills 2); device_cost is device_minutes × device_price_per_minute."
+          },
+          "builder_cost": {
+            "type": "number",
+            "description": "What its app builders cost so far on credits, included in cost; 0 on your own provider key, where the provider bills you."
           },
           "ended_at": {
             "anyOf": [
@@ -5402,6 +6639,7 @@
           "device_price_per_minute",
           "device_cost",
           "device_minutes",
+          "builder_cost",
           "ended_at",
           "end_reason",
           "from_snapshot",
@@ -5468,6 +6706,450 @@
           "pending",
           "killed_ids",
           "pending_ids"
+        ]
+      },
+      "BuildError": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "col": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "line",
+          "col",
+          "message"
+        ],
+        "description": "One compile error of a build, where the compiler put it."
+      },
+      "Build": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sandbox_id": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "syncing",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "lost"
+            ],
+            "description": "starting while it waits for its builder; ended once succeeded, failed, cancelled, timed_out or lost."
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incremental": {
+            "description": "true when it reused the builder's previous build.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "installed_on": {
+            "description": "The device the app was installed and launched on.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "install_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancel_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "description": "Why the build could not run, apart from compile errors.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "errors": {
+            "description": "Once ended: its compile errors.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BuildError"
+            }
+          },
+          "log_tail": {
+            "description": "Once ended: the last lines of its log.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sandbox_id",
+          "platform",
+          "status",
+          "created_at",
+          "started_at",
+          "ended_at",
+          "duration_s",
+          "incremental",
+          "exit_code",
+          "installed_on",
+          "install_error",
+          "cancel_reason",
+          "error"
+        ],
+        "description": "A build of a mobile app from the sandbox's source. Unknown fields are null."
+      },
+      "StartedBuild": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sandbox_id": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "syncing",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "lost"
+            ],
+            "description": "starting while it waits for its builder; ended once succeeded, failed, cancelled, timed_out or lost."
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incremental": {
+            "description": "true when it reused the builder's previous build.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "installed_on": {
+            "description": "The device the app was installed and launched on.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "install_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancel_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "description": "Why the build could not run, apart from compile errors.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "errors": {
+            "description": "Once ended: its compile errors.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BuildError"
+            }
+          },
+          "log_tail": {
+            "description": "Once ended: the last lines of its log.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "excluded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Secret-like files not sent to the builder (.env, *.pem, *.keystore…)."
+          },
+          "notice": {
+            "description": "On the account's first build only: where the source code goes and how long its build cache is kept.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sandbox_id",
+          "platform",
+          "status",
+          "created_at",
+          "started_at",
+          "ended_at",
+          "duration_s",
+          "incremental",
+          "exit_code",
+          "installed_on",
+          "install_error",
+          "cancel_reason",
+          "error",
+          "excluded"
+        ],
+        "description": "The build just started, and the files it did not send."
+      },
+      "BuilderPrice": {
+        "type": "object",
+        "properties": {
+          "building": {
+            "type": "number",
+            "description": "USD per started minute in which a build ran."
+          },
+          "idle": {
+            "type": "number",
+            "description": "USD per started minute without a build."
+          }
+        },
+        "required": [
+          "building",
+          "idle"
+        ]
+      },
+      "Builder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "ready",
+              "released"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "ISO 8601 timestamp."
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price_per_minute": {
+            "$ref": "#/components/schemas/BuilderPrice"
+          },
+          "cost": {
+            "type": "number",
+            "description": "USD billed for it so far; 0 on your own provider key."
+          }
+        },
+        "required": [
+          "id",
+          "platform",
+          "status",
+          "created_at",
+          "released_at",
+          "price_per_minute",
+          "cost"
+        ],
+        "description": "The cloud builder of one platform, billed per started minute from its start to its release."
+      },
+      "BuildList": {
+        "type": "object",
+        "properties": {
+          "builds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Build"
+            },
+            "description": "Newest first."
+          },
+          "builders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Builder"
+            }
+          }
+        },
+        "required": [
+          "builds",
+          "builders"
         ]
       },
       "SnapshotSize": {
@@ -5763,6 +7445,70 @@
           "ok"
         ]
       },
+      "LiveViewLink": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The page to give a person: it shows the live view, the token is in its fragment."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "desktop",
+              "browser"
+            ]
+          },
+          "view_only": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "When the link stops opening new sessions."
+          }
+        },
+        "required": [
+          "url",
+          "kind",
+          "view_only",
+          "expires_at"
+        ]
+      },
+      "LiveViewSession": {
+        "type": "object",
+        "properties": {
+          "embed_url": {
+            "type": "string",
+            "description": "The provider's viewer, to embed in an iframe; it carries its own short-lived credential."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "desktop",
+              "browser"
+            ]
+          },
+          "view_only": {
+            "type": "boolean"
+          },
+          "expires_in_s": {
+            "type": "integer",
+            "description": "Seconds left to open embed_url; a stream already open keeps playing."
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "embed_url",
+          "kind",
+          "view_only",
+          "expires_in_s",
+          "provider"
+        ]
+      },
       "KeyInfo": {
         "type": "object",
         "properties": {
@@ -5816,6 +7562,41 @@
         ],
         "description": "This key's account balance, what is left of its credit limit, and the OAuth scopes it carries (every scope for a key from the dashboard or sp login). Limits are null when the key has none."
       },
+      "CatalogBuilder": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios"
+            ]
+          },
+          "price_per_minute": {
+            "type": "object",
+            "properties": {
+              "building": {
+                "type": "number",
+                "description": "USD per started minute in which a build ran."
+              },
+              "idle": {
+                "type": "number",
+                "description": "USD per started minute without a build."
+              }
+            },
+            "required": [
+              "building",
+              "idle"
+            ],
+            "description": "Billed on credits only; on your own onshore.sh key onshore.sh bills you."
+          }
+        },
+        "required": [
+          "platform",
+          "price_per_minute"
+        ],
+        "description": "The list price of an onshore.sh app builder of one platform."
+      },
       "QuotePrice": {
         "type": "object",
         "properties": {
@@ -5858,6 +7639,58 @@
         "required": [
           "price_per_minute",
           "increment_s",
+          "rule"
+        ]
+      },
+      "QuoteBuilderBilling": {
+        "type": "object",
+        "properties": {
+          "builders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogBuilder"
+            },
+            "description": "Per platform; a platform with no price is left out."
+          },
+          "increment_s": {
+            "type": "integer",
+            "description": "Builders bill in steps of this many seconds: 60, every started minute counts whole."
+          },
+          "idle_release_s": {
+            "type": "integer",
+            "description": "SandboxPlease releases a builder this many seconds after its last build."
+          },
+          "max_idle_cost_after_build": {
+            "type": "object",
+            "properties": {
+              "android": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "ios": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "android",
+              "ios"
+            ],
+            "description": "USD a builder can bill idle after your last build: the idle release plus the started minute, at the idle price; null when unpriced."
+          },
+          "rule": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "builders",
+          "increment_s",
+          "idle_release_s",
+          "max_idle_cost_after_build",
           "rule"
         ]
       },
@@ -5943,6 +7776,10 @@
               }
             ],
             "description": "How the devices bill, apart from the sandbox's compute; null without devices."
+          },
+          "builder_billing": {
+            "description": "How app builders bill, apart from the sandbox and its devices; only on a provider that builds apps.",
+            "$ref": "#/components/schemas/QuoteBuilderBilling"
           },
           "estimate": {
             "anyOf": [
@@ -6540,7 +8377,8 @@
                 "ports",
                 "fork",
                 "snapshot",
-                "custom_image"
+                "custom_image",
+                "live_view"
               ]
             }
           },
@@ -6637,6 +8475,45 @@
                 "type": "null"
               }
             ]
+          },
+          "live_view": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kinds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "desktop",
+                        "browser"
+                      ]
+                    }
+                  },
+                  "template": {
+                    "description": "The template a sandbox must start from to have a desktop; null: every sandbox has one.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "view_only": {
+                    "type": "boolean",
+                    "description": "Whether view_only links keep the person from using the mouse and keyboard."
+                  }
+                },
+                "required": [
+                  "kinds",
+                  "template",
+                  "view_only"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "POST /v1/sandboxes/{id}/live-view on this provider; null: no live view."
           },
           "gpus": {
             "type": "array",
@@ -6935,6 +8812,7 @@
           "credits_paused",
           "access",
           "proven_at",
+          "live_view",
           "gpus",
           "list_price",
           "list_price_is_maximum",
@@ -7000,11 +8878,26 @@
           "devices_live": {
             "type": "boolean"
           },
+          "live_view_live": {
+            "type": "boolean",
+            "description": "Whether live view is open; while false every provider's live_view is null and its calls answer feature_not_live."
+          },
           "devices": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CatalogDevice"
             }
+          },
+          "builds_live": {
+            "type": "boolean",
+            "description": "Whether app builds are open; while false, builders is empty."
+          },
+          "builders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogBuilder"
+            },
+            "description": "App builder list prices per platform; a platform with no price is left out."
           },
           "providers": {
             "type": "array",
@@ -7047,7 +8940,10 @@
         },
         "required": [
           "devices_live",
+          "live_view_live",
           "devices",
+          "builds_live",
+          "builders",
           "providers",
           "not_supported"
         ]
@@ -8569,6 +10465,15 @@
                   "too_many_devices",
                   "device_limit_reached",
                   "device_booting",
+                  "feature_not_supported",
+                  "build_busy",
+                  "build_running",
+                  "provider_terms_required",
+                  "builds_unavailable",
+                  "builder_quota_exceeded",
+                  "builder_unavailable",
+                  "desktop_booting",
+                  "live_view_link_invalid",
                   "too_many_sandboxes",
                   "too_many_workspaces",
                   "rate_limited",

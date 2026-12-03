@@ -1,4 +1,4 @@
-__all__ = ['APIConnectionError', 'AndroidBuildOptions', 'AsyncBuilds', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'Build', 'BuildError', 'BuildList', 'BuildPlatform', 'BuildStatus', 'Builder', 'BuilderPrice', 'Builds', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKey', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'IosBuildOptions', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteCandidate', 'QuoteDeviceBilling', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'Template', 'TemplateBilled', 'TemplateList', 'TemplatePrice', 'UpgradeRequiredError', 'VercelOptions']
+__all__ = ['APIConnectionError', 'AndroidBuildOptions', 'AsyncBuilds', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'Build', 'BuildError', 'BuildList', 'BuildPlatform', 'BuildStatus', 'Builder', 'BuilderPrice', 'Builds', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogBuilder', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKey', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'IosBuildOptions', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteBuilderBilling', 'QuoteCandidate', 'QuoteDeviceBilling', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'Template', 'TemplateBilled', 'TemplateList', 'TemplatePrice', 'UpgradeRequiredError', 'VercelOptions']
 class AsyncBuilds()
 def AsyncBuilds.__init__(self, http: _AsyncHttp, sandbox_id: str) -> None
 async def AsyncBuilds.cancel(self, build_id: str) -> Build
@@ -88,8 +88,9 @@ CapabilityFact.source: str
 CapabilityFact.value: object
 CapabilityFact.verified: Literal['live', 'docs', 'provider']
 CapabilityGroup = Literal['lifecycle', 'compute', 'images', 'data', 'network', 'interaction', 'trust', 'limits', 'ops', 'pricing']
-CapabilityId = Literal['pause', 'pause_keeps_memory', 'fork', 'snapshot', 'checkpoint', 'max_lifetime_s', 'idle_auto_stop', 'persistent_volumes', 'extend_timeout', 'vcpu', 'memory_gb', 'disk_gb', 'gpu', 'gpu_count', 'gpu_vram_gb', 'arch', 'os', 'root', 'docker', 'nested_virtualization', 'custom_image', 'templates', 'base_image', 'languages', 'volume_max_gb', 'secret_store', 'max_upload_mb', 'git_helpers', 'internet', 'egress_deny_all', 'egress_allowlist', 'ports', 'inbound_auth', 'static_ip', 'private_networking', 'ipv6', 'custom_domains', 'streaming_exec', 'pty', 'background_processes', 'file_watch', 'ssh', 'desktop', 'browser', 'code_interpreter', 'mobile_devices', 'isolation', 'regions', 'locations', 'eu_data_residency', 'soc2', 'iso27001', 'hipaa', 'dpa', 'data_retention_days', 'self_hosted', 'concurrency', 'create_rate', 'max_exec_timeout_s', 'metrics', 'logs', 'webhooks', 'log_streaming', 'uptime_sla', 'support', 'billing_granularity', 'billing_minimum_s', 'storage_price', 'egress_price', 'spot', 'free_tier']
+CapabilityId = Literal['pause', 'pause_keeps_memory', 'fork', 'snapshot', 'checkpoint', 'max_lifetime_s', 'idle_auto_stop', 'persistent_volumes', 'extend_timeout', 'vcpu', 'memory_gb', 'disk_gb', 'gpu', 'gpu_count', 'gpu_vram_gb', 'arch', 'os', 'root', 'docker', 'nested_virtualization', 'custom_image', 'templates', 'base_image', 'languages', 'volume_max_gb', 'secret_store', 'max_upload_mb', 'git_helpers', 'internet', 'egress_deny_all', 'egress_allowlist', 'ports', 'inbound_auth', 'static_ip', 'private_networking', 'ipv6', 'custom_domains', 'streaming_exec', 'pty', 'background_processes', 'file_watch', 'ssh', 'desktop', 'browser', 'live_view', 'code_interpreter', 'mobile_devices', 'app_builds', 'isolation', 'regions', 'locations', 'eu_data_residency', 'soc2', 'iso27001', 'hipaa', 'dpa', 'data_retention_days', 'self_hosted', 'concurrency', 'create_rate', 'max_exec_timeout_s', 'metrics', 'logs', 'webhooks', 'log_streaming', 'uptime_sla', 'support', 'billing_granularity', 'billing_minimum_s', 'storage_price', 'egress_price', 'spot', 'free_tier']
 class CapabilityRequirements(TypedDict)
+CapabilityRequirements.app_builds: Literal[True]
 CapabilityRequirements.arch: Literal['x86_64', 'arm64', 'any', True]
 CapabilityRequirements.background_processes: Literal[True]
 CapabilityRequirements.base_image: Literal[True]
@@ -127,6 +128,7 @@ CapabilityRequirements.ipv6: Literal[True]
 CapabilityRequirements.iso27001: Literal[True]
 CapabilityRequirements.isolation: Literal['microvm', 'vm', 'gvisor', 'container']
 CapabilityRequirements.languages: Literal['python', 'node', 'bun', 'deno', 'go', 'rust', 'java', 'ruby', 'php', 'any', True]
+CapabilityRequirements.live_view: Literal[True]
 CapabilityRequirements.locations: str | Literal[True]
 CapabilityRequirements.log_streaming: Literal[True]
 CapabilityRequirements.logs: Literal[True]
@@ -164,6 +166,7 @@ CapabilityRequirements.vcpu: float
 CapabilityRequirements.volume_max_gb: float
 CapabilityRequirements.webhooks: Literal[True]
 class CapabilityValues(TypedDict)
+CapabilityValues.app_builds: bool
 CapabilityValues.arch: list[Literal['x86_64', 'arm64']]
 CapabilityValues.background_processes: bool
 CapabilityValues.base_image: bool
@@ -201,6 +204,7 @@ CapabilityValues.ipv6: bool
 CapabilityValues.iso27001: bool
 CapabilityValues.isolation: Literal['microvm', 'vm', 'gvisor', 'container']
 CapabilityValues.languages: list[Literal['python', 'node', 'bun', 'deno', 'go', 'rust', 'java', 'ruby', 'php']]
+CapabilityValues.live_view: bool
 CapabilityValues.locations: list[str]
 CapabilityValues.log_streaming: bool
 CapabilityValues.logs: bool
@@ -236,6 +240,7 @@ CapabilityValues.vcpu: float
 CapabilityValues.volume_max_gb: float
 CapabilityValues.webhooks: bool
 class CatalogCapabilities(TypedDict)
+CatalogCapabilities.app_builds: CapabilityFact
 CatalogCapabilities.arch: CapabilityFact
 CatalogCapabilities.background_processes: CapabilityFact
 CatalogCapabilities.base_image: CapabilityFact
@@ -273,6 +278,7 @@ CatalogCapabilities.ipv6: CapabilityFact
 CatalogCapabilities.iso27001: CapabilityFact
 CatalogCapabilities.isolation: CapabilityFact
 CatalogCapabilities.languages: CapabilityFact
+CatalogCapabilities.live_view: CapabilityFact
 CatalogCapabilities.locations: CapabilityFact
 CatalogCapabilities.log_streaming: CapabilityFact
 CatalogCapabilities.logs: CapabilityFact
@@ -307,7 +313,7 @@ CatalogCapabilities.uptime_sla: CapabilityFact
 CatalogCapabilities.vcpu: CapabilityFact
 CatalogCapabilities.volume_max_gb: CapabilityFact
 CatalogCapabilities.webhooks: CapabilityFact
-RequireName = Literal['pause', 'pause_keeps_memory', 'fork', 'snapshot', 'checkpoint', 'idle_auto_stop', 'persistent_volumes', 'extend_timeout', 'gpu', 'arch', 'os', 'root', 'docker', 'nested_virtualization', 'custom_image', 'templates', 'base_image', 'languages', 'secret_store', 'git_helpers', 'egress_deny_all', 'egress_allowlist', 'ports', 'inbound_auth', 'static_ip', 'private_networking', 'ipv6', 'custom_domains', 'streaming_exec', 'pty', 'background_processes', 'file_watch', 'ssh', 'desktop', 'browser', 'code_interpreter', 'mobile_devices', 'regions', 'locations', 'eu_data_residency', 'soc2', 'iso27001', 'hipaa', 'dpa', 'self_hosted', 'metrics', 'logs', 'webhooks', 'log_streaming', 'support', 'spot', 'free_tier', 'snapshots', 'internet', 'registries']
+RequireName = Literal['pause', 'pause_keeps_memory', 'fork', 'snapshot', 'checkpoint', 'idle_auto_stop', 'persistent_volumes', 'extend_timeout', 'gpu', 'arch', 'os', 'root', 'docker', 'nested_virtualization', 'custom_image', 'templates', 'base_image', 'languages', 'secret_store', 'git_helpers', 'egress_deny_all', 'egress_allowlist', 'ports', 'inbound_auth', 'static_ip', 'private_networking', 'ipv6', 'custom_domains', 'streaming_exec', 'pty', 'background_processes', 'file_watch', 'ssh', 'desktop', 'browser', 'live_view', 'code_interpreter', 'mobile_devices', 'app_builds', 'regions', 'locations', 'eu_data_residency', 'soc2', 'iso27001', 'hipaa', 'dpa', 'self_hosted', 'metrics', 'logs', 'webhooks', 'log_streaming', 'support', 'spot', 'free_tier', 'snapshots', 'internet', 'registries']
 class Builds()
 def Builds.__init__(self, http: _Http, sandbox_id: str) -> None
 def Builds.cancel(self, build_id: str) -> Build
@@ -607,8 +613,11 @@ Bundled.memory_gb: float
 Bundled.price_per_hour: float
 Bundled.vcpu: float
 class Catalog(TypedDict)
+Catalog.builders: list[CatalogBuilder]
+Catalog.builds_live: bool
 Catalog.devices: list[CatalogDevice]
 Catalog.devices_live: bool
+Catalog.live_view_live: bool
 Catalog.not_supported: list[NotSupportedItem]
 Catalog.providers: list[CatalogProvider]
 class CatalogAccess(TypedDict)
@@ -621,6 +630,9 @@ CatalogBaseImage.bootstrap_s: int | None
 CatalogBaseImage.differs: list[str]
 CatalogBaseImage.verified_at: str | None
 CatalogBaseImage.via: str | None
+class CatalogBuilder(TypedDict)
+CatalogBuilder.platform: Literal['android', 'ios']
+CatalogBuilder.price_per_minute: PricePerMinute
 class CatalogDevice(TypedDict)
 CatalogDevice.availability: Literal['available', 'coming_soon']
 CatalogDevice.kind: DeviceKind
@@ -651,12 +663,13 @@ CatalogProvider.cold_start_sources: ColdStartSources
 CatalogProvider.credits_paused: CreditsPaused | None
 CatalogProvider.description: str
 CatalogProvider.docs_url: str | None
-CatalogProvider.features: list[Literal['pause', 'ports', 'fork', 'snapshot', 'custom_image']]
+CatalogProvider.features: list[Literal['pause', 'ports', 'fork', 'snapshot', 'custom_image', 'live_view']]
 CatalogProvider.gpus: list[CatalogGpu]
 CatalogProvider.id: str
 CatalogProvider.isolation: Literal['microvm', 'vm', 'gvisor', 'container']
 CatalogProvider.list_price: ListPrice | None
 CatalogProvider.list_price_is_maximum: bool
+CatalogProvider.live_view: LiveView | None
 CatalogProvider.max_lifetime_on_our_plan: bool
 CatalogProvider.max_lifetime_s: int
 CatalogProvider.name: str
@@ -729,6 +742,13 @@ ListPrice.currency: Literal['EUR']
 ListPrice.per_gb_hour: float
 ListPrice.per_vcpu_hour: float
 ListPrice.usd_per_eur: float
+class LiveView(TypedDict)
+LiveView.kinds: list[Literal['desktop', 'browser']]
+LiveView.template: str | None
+LiveView.view_only: bool
+class MaxIdleCostAfterBuild(TypedDict)
+MaxIdleCostAfterBuild.android: float | None
+MaxIdleCostAfterBuild.ios: float | None
 class MemoryGb(TypedDict)
 MemoryGb.max: float
 MemoryGb.min: float
@@ -741,6 +761,9 @@ NotSupportedItem.description: str
 NotSupportedItem.id: str
 NotSupportedItem.name: str
 NotSupportedItem.website: str
+class PricePerMinute(TypedDict)
+PricePerMinute.building: float
+PricePerMinute.idle: float
 class ProviderNetwork(TypedDict)
 ProviderNetwork.allow_cidrs: bool
 ProviderNetwork.allow_domains: bool
@@ -761,9 +784,16 @@ class QuoteBilledPer(TypedDict)
 QuoteBilledPer.boot: bool
 QuoteBilledPer.increment_s: int
 QuoteBilledPer.minimum_s: int
+class QuoteBuilderBilling(TypedDict)
+QuoteBuilderBilling.builders: list[CatalogBuilder]
+QuoteBuilderBilling.idle_release_s: int
+QuoteBuilderBilling.increment_s: int
+QuoteBuilderBilling.max_idle_cost_after_build: MaxIdleCostAfterBuild
+QuoteBuilderBilling.rule: str
 class QuoteCandidate(TypedDict)
 QuoteCandidate.billed_per: QuoteBilledPer
 QuoteCandidate.billing: Billing
+QuoteCandidate.builder_billing: NotRequired[QuoteBuilderBilling]
 QuoteCandidate.cold_start_p50_ms: int | None
 QuoteCandidate.device_billing: QuoteDeviceBilling | None
 QuoteCandidate.estimate: QuoteEstimate | None
@@ -806,6 +836,7 @@ Region = Literal['eu', 'us', 'asia']
 class SandboxInfo(TypedDict)
 SandboxInfo.attempts: NotRequired[list[Attempt]]
 SandboxInfo.billing: Billing
+SandboxInfo.builder_cost: float
 SandboxInfo.cold_start_ms: int
 SandboxInfo.compute_cost: float
 SandboxInfo.cost: float

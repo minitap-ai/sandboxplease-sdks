@@ -54,8 +54,10 @@ CapabilityId = Literal[
     "ssh",
     "desktop",
     "browser",
+    "live_view",
     "code_interpreter",
     "mobile_devices",
+    "app_builds",
     "isolation",
     "regions",
     "locations",
@@ -118,8 +120,10 @@ RequireName = Literal[
     "ssh",
     "desktop",
     "browser",
+    "live_view",
     "code_interpreter",
     "mobile_devices",
+    "app_builds",
     "regions",
     "locations",
     "eu_data_residency",
@@ -251,10 +255,14 @@ class CapabilityRequirements(TypedDict, total=False):
     """Desktop (computer use): A graphical desktop reachable over VNC or a stream, for computer-use agents."""
     browser: Literal[True]
     """Browser: A headless or headed browser ready to drive inside or next to the sandbox."""
+    live_view: Literal[True]
+    """Live view: A link to watch and control the sandbox's desktop or browser from a web page."""
     code_interpreter: Literal[True]
     """Code interpreter: A Jupyter-style kernel that keeps state between runs and returns rich results."""
     mobile_devices: Literal[True]
     """Mobile devices: Attach Android and iOS devices to the sandbox. Only onshore.sh sandboxes take devices."""
+    app_builds: Literal[True]
+    """App builds: Build an Android or iOS app from source in the sandbox and install it on its device. Only onshore.sh sandboxes build apps."""
     isolation: Literal["microvm", "vm", "gvisor", "container"]
     """Isolation: What separates your sandbox from others on the same machine, strongest first. Ranked best first: asking for one accepts it or better."""
     regions: Literal[
@@ -390,8 +398,10 @@ class CapabilityValues(TypedDict):
     ssh: bool
     desktop: bool
     browser: bool
+    live_view: bool
     code_interpreter: bool
     mobile_devices: bool
+    app_builds: bool
     isolation: Literal["microvm", "vm", "gvisor", "container"]
     regions: list[Literal["eu", "uk", "us", "canada", "latin_america", "asia", "oceania", "middle_east", "africa"]]
     locations: list[str]
@@ -466,8 +476,10 @@ class CatalogCapabilities(TypedDict):
     ssh: CapabilityFact
     desktop: CapabilityFact
     browser: CapabilityFact
+    live_view: CapabilityFact
     code_interpreter: CapabilityFact
     mobile_devices: CapabilityFact
+    app_builds: CapabilityFact
     isolation: CapabilityFact
     regions: CapabilityFact
     locations: CapabilityFact

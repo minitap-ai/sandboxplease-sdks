@@ -122,9 +122,9 @@ export interface SandboxInfo {
   free_try: boolean;
   /** USD per hour at the provider's list price, GPUs included. */
   price_per_hour: number;
-  /** USD billed so far, devices included. */
+  /** USD billed so far, devices and app builders included. */
   cost: number;
-  /** USD billed so far for the sandbox itself, without devices: cost minus device_cost. */
+  /** USD billed so far for the sandbox itself, without devices and app builders: cost minus device_cost and builder_cost. */
   compute_cost: number;
   /** Set when another provider than the first choice serves it: from, reason and message. */
   fallback: Fallback | null;
@@ -146,6 +146,8 @@ export interface SandboxInfo {
   device_cost: number;
   /** Started minutes the devices have billed so far, rounded up (61 s bills 2); device_cost is device_minutes × device_price_per_minute. */
   device_minutes: number;
+  /** What its app builders cost so far on credits, included in cost; 0 on your own provider key, where the provider bills you. */
+  builder_cost: number;
   /** When it ended; null while it runs. */
   ended_at: string | null;
   /** Why it ended: killed, lifetime_limit, idle, out_of_credits, key_limit, provider_gone, suspended, cost_cap, key_disabled or key_expired. */
@@ -216,6 +218,21 @@ export interface QuoteDeviceBilling {
   price_per_minute: number;
   /** Devices bill in steps of this many seconds: 60, every started minute counts whole. */
   increment_s: number;
+  rule: string;
+}
+
+export interface QuoteBuilderBilling {
+  /** Per platform; a platform with no price is left out. */
+  builders: CatalogBuilder[];
+  /** Builders bill in steps of this many seconds: 60, every started minute counts whole. */
+  increment_s: number;
+  /** SandboxPlease releases a builder this many seconds after its last build. */
+  idle_release_s: number;
+  /** USD a builder can bill idle after your last build: the idle release plus the started minute, at the idle price; null when unpriced. */
+  max_idle_cost_after_build: {
+    android: number | null;
+    ios: number | null;
+  };
   rule: string;
 }
 
@@ -302,6 +319,8 @@ export interface QuoteCandidate {
   template: TemplatePrice | null;
   /** How the devices bill, apart from the sandbox's compute; null without devices. */
   device_billing: QuoteDeviceBilling | null;
+  /** How app builders bill, apart from the sandbox and its devices; only on a provider that builds apps. */
+  builder_billing?: QuoteBuilderBilling;
   /** Cost of duration seconds: compute rounded the way the provider bills, devices per started minute; null without duration. */
   estimate: {
     duration_s: number;
@@ -394,7 +413,7 @@ export interface CatalogProvider {
   pricing_url: string | null;
   /** The provider's status page. */
   status_page: string | null;
-  features: ("pause" | "ports" | "fork" | "snapshot" | "custom_image")[];
+  features: ("pause" | "ports" | "fork" | "snapshot" | "custom_image" | "live_view")[];
   capabilities: CatalogCapabilities;
   isolation: "microvm" | "vm" | "gvisor" | "container";
   regions: string[];
@@ -412,6 +431,14 @@ export interface CatalogProvider {
   } | null;
   access: CatalogAccess;
   proven_at: string | null;
+  /** POST /v1/sandboxes/{id}/live-view on this provider; null: no live view. */
+  live_view: {
+    kinds: ("desktop" | "browser")[];
+    /** The template a sandbox must start from to have a desktop; null: every sandbox has one. */
+    template: string | null;
+    /** Whether view_only links keep the person from using the mouse and keyboard. */
+    view_only: boolean;
+  } | null;
   /** GPUs the gpu parameter attaches on this provider, empty when none. */
   gpus: CatalogGpu[];
   list_price: {
@@ -503,9 +530,27 @@ export interface CatalogDevice {
   price_per_minute: number | null;
 }
 
+/** The list price of an onshore.sh app builder of one platform. */
+export interface CatalogBuilder {
+  platform: "android" | "ios";
+  /** Billed on credits only; on your own onshore.sh key onshore.sh bills you. */
+  price_per_minute: {
+    /** USD per started minute in which a build ran. */
+    building: number;
+    /** USD per started minute without a build. */
+    idle: number;
+  };
+}
+
 export interface Catalog {
   devices_live: boolean;
+  /** Whether live view is open; while false every provider's live_view is null and its calls answer feature_not_live. */
+  live_view_live: boolean;
   devices: CatalogDevice[];
+  /** Whether app builds are open; while false, builders is empty. */
+  builds_live: boolean;
+  /** App builder list prices per platform; a platform with no price is left out. */
+  builders: CatalogBuilder[];
   providers: CatalogProvider[];
   /** Providers SandboxPlease knows but does not route to yet. */
   not_supported: {

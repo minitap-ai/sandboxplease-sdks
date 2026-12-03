@@ -205,10 +205,11 @@ export interface CapabilityFact<T> {
 export type CapabilityGroup = "lifecycle" | "compute" | "images" | "data" | "network" | "interaction" | "trust" | "limits" | "ops" | "pricing";
 
 // @public (undocumented)
-export type CapabilityId = "pause" | "pause_keeps_memory" | "fork" | "snapshot" | "checkpoint" | "max_lifetime_s" | "idle_auto_stop" | "persistent_volumes" | "extend_timeout" | "vcpu" | "memory_gb" | "disk_gb" | "gpu" | "gpu_count" | "gpu_vram_gb" | "arch" | "os" | "root" | "docker" | "nested_virtualization" | "custom_image" | "templates" | "base_image" | "languages" | "volume_max_gb" | "secret_store" | "max_upload_mb" | "git_helpers" | "internet" | "egress_deny_all" | "egress_allowlist" | "ports" | "inbound_auth" | "static_ip" | "private_networking" | "ipv6" | "custom_domains" | "streaming_exec" | "pty" | "background_processes" | "file_watch" | "ssh" | "desktop" | "browser" | "code_interpreter" | "mobile_devices" | "isolation" | "regions" | "locations" | "eu_data_residency" | "soc2" | "iso27001" | "hipaa" | "dpa" | "data_retention_days" | "self_hosted" | "concurrency" | "create_rate" | "max_exec_timeout_s" | "metrics" | "logs" | "webhooks" | "log_streaming" | "uptime_sla" | "support" | "billing_granularity" | "billing_minimum_s" | "storage_price" | "egress_price" | "spot" | "free_tier";
+export type CapabilityId = "pause" | "pause_keeps_memory" | "fork" | "snapshot" | "checkpoint" | "max_lifetime_s" | "idle_auto_stop" | "persistent_volumes" | "extend_timeout" | "vcpu" | "memory_gb" | "disk_gb" | "gpu" | "gpu_count" | "gpu_vram_gb" | "arch" | "os" | "root" | "docker" | "nested_virtualization" | "custom_image" | "templates" | "base_image" | "languages" | "volume_max_gb" | "secret_store" | "max_upload_mb" | "git_helpers" | "internet" | "egress_deny_all" | "egress_allowlist" | "ports" | "inbound_auth" | "static_ip" | "private_networking" | "ipv6" | "custom_domains" | "streaming_exec" | "pty" | "background_processes" | "file_watch" | "ssh" | "desktop" | "browser" | "live_view" | "code_interpreter" | "mobile_devices" | "app_builds" | "isolation" | "regions" | "locations" | "eu_data_residency" | "soc2" | "iso27001" | "hipaa" | "dpa" | "data_retention_days" | "self_hosted" | "concurrency" | "create_rate" | "max_exec_timeout_s" | "metrics" | "logs" | "webhooks" | "log_streaming" | "uptime_sla" | "support" | "billing_granularity" | "billing_minimum_s" | "storage_price" | "egress_price" | "spot" | "free_tier";
 
 // @public
 export interface CapabilityRequirements {
+    app_builds?: true;
     arch?: "x86_64" | "arm64" | "any" | true;
     background_processes?: true;
     base_image?: true;
@@ -246,6 +247,7 @@ export interface CapabilityRequirements {
     iso27001?: true;
     isolation?: "microvm" | "vm" | "gvisor" | "container";
     languages?: "python" | "node" | "bun" | "deno" | "go" | "rust" | "java" | "ruby" | "php" | "any" | true;
+    live_view?: true;
     locations?: string | true;
     log_streaming?: true;
     logs?: true;
@@ -286,6 +288,8 @@ export interface CapabilityRequirements {
 
 // @public
 export interface CapabilityValues {
+    // (undocumented)
+    app_builds: boolean;
     // (undocumented)
     arch: ("x86_64" | "arm64")[];
     // (undocumented)
@@ -361,6 +365,8 @@ export interface CapabilityValues {
     // (undocumented)
     languages: ("python" | "node" | "bun" | "deno" | "go" | "rust" | "java" | "ruby" | "php")[];
     // (undocumented)
+    live_view: boolean;
+    // (undocumented)
     locations: string[];
     // (undocumented)
     log_streaming: boolean;
@@ -432,10 +438,13 @@ export interface CapabilityValues {
 
 // @public (undocumented)
 export interface Catalog {
+    builders: CatalogBuilder[];
+    builds_live: boolean;
     // (undocumented)
     devices: CatalogDevice[];
     // (undocumented)
     devices_live: boolean;
+    live_view_live: boolean;
     not_supported: {
         id: string;
         name: string;
@@ -454,6 +463,16 @@ export interface CatalogAccess {
     status: "credits" | "own_key" | "byok_only" | "credits_paused" | "unavailable" | "hidden";
     // (undocumented)
     unlock: QuoteUnlock | null;
+}
+
+// @public
+export interface CatalogBuilder {
+    // (undocumented)
+    platform: "android" | "ios";
+    price_per_minute: {
+        building: number;
+        idle: number;
+    };
 }
 
 // @public (undocumented)
@@ -537,7 +556,7 @@ export interface CatalogProvider {
     description: string;
     docs_url: string | null;
     // (undocumented)
-    features: ("pause" | "ports" | "fork" | "snapshot" | "custom_image")[];
+    features: ("pause" | "ports" | "fork" | "snapshot" | "custom_image" | "live_view")[];
     gpus: CatalogGpu[];
     // (undocumented)
     id: string;
@@ -551,6 +570,11 @@ export interface CatalogProvider {
         usd_per_eur: number;
     } | null;
     list_price_is_maximum: boolean;
+    live_view: {
+        kinds: ("desktop" | "browser")[];
+        template: string | null;
+        view_only: boolean;
+    } | null;
     // (undocumented)
     max_lifetime_on_our_plan: boolean;
     // (undocumented)
@@ -1134,6 +1158,19 @@ export interface Quote {
     view: "public" | "account";
 }
 
+// @public (undocumented)
+export interface QuoteBuilderBilling {
+    builders: CatalogBuilder[];
+    idle_release_s: number;
+    increment_s: number;
+    max_idle_cost_after_build: {
+        android: number | null;
+        ios: number | null;
+    };
+    // (undocumented)
+    rule: string;
+}
+
 // @public
 export interface QuoteCandidate {
     // (undocumented)
@@ -1144,6 +1181,7 @@ export interface QuoteCandidate {
     };
     // (undocumented)
     billing: "credits" | "byok";
+    builder_billing?: QuoteBuilderBilling;
     // (undocumented)
     cold_start_p50_ms: number | null;
     device_billing: QuoteDeviceBilling | null;
@@ -1228,7 +1266,7 @@ export class RateLimitError extends SandboxPleaseError {
 export type Region = "eu" | "us" | "asia";
 
 // @public
-export type RequireName = "pause" | "pause_keeps_memory" | "fork" | "snapshot" | "checkpoint" | "idle_auto_stop" | "persistent_volumes" | "extend_timeout" | "gpu" | "arch" | "os" | "root" | "docker" | "nested_virtualization" | "custom_image" | "templates" | "base_image" | "languages" | "secret_store" | "git_helpers" | "egress_deny_all" | "egress_allowlist" | "ports" | "inbound_auth" | "static_ip" | "private_networking" | "ipv6" | "custom_domains" | "streaming_exec" | "pty" | "background_processes" | "file_watch" | "ssh" | "desktop" | "browser" | "code_interpreter" | "mobile_devices" | "regions" | "locations" | "eu_data_residency" | "soc2" | "iso27001" | "hipaa" | "dpa" | "self_hosted" | "metrics" | "logs" | "webhooks" | "log_streaming" | "support" | "spot" | "free_tier" | "snapshots" | "internet" | "registries";
+export type RequireName = "pause" | "pause_keeps_memory" | "fork" | "snapshot" | "checkpoint" | "idle_auto_stop" | "persistent_volumes" | "extend_timeout" | "gpu" | "arch" | "os" | "root" | "docker" | "nested_virtualization" | "custom_image" | "templates" | "base_image" | "languages" | "secret_store" | "git_helpers" | "egress_deny_all" | "egress_allowlist" | "ports" | "inbound_auth" | "static_ip" | "private_networking" | "ipv6" | "custom_domains" | "streaming_exec" | "pty" | "background_processes" | "file_watch" | "ssh" | "desktop" | "browser" | "live_view" | "code_interpreter" | "mobile_devices" | "app_builds" | "regions" | "locations" | "eu_data_residency" | "soc2" | "iso27001" | "hipaa" | "dpa" | "self_hosted" | "metrics" | "logs" | "webhooks" | "log_streaming" | "support" | "spot" | "free_tier" | "snapshots" | "internet" | "registries";
 
 // @public
 export class Sandbox {
@@ -1296,6 +1334,7 @@ export interface SandboxInfo {
     attempts?: Attempt[];
     // (undocumented)
     billing: "credits" | "byok";
+    builder_cost: number;
     cold_start_ms: number;
     compute_cost: number;
     cost: number;
