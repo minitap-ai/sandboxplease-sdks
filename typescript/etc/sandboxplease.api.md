@@ -416,6 +416,7 @@ export interface CatalogProvider {
     } | null;
     // (undocumented)
     description: string;
+    docs_url: string | null;
     // (undocumented)
     features: ("pause" | "ports" | "fork" | "snapshot" | "custom_image")[];
     gpus: CatalogGpu[];
@@ -442,6 +443,7 @@ export interface CatalogProvider {
     new: boolean;
     // (undocumented)
     own_sizes: boolean;
+    pricing_url: string | null;
     // (undocumented)
     proven_at: string | null;
     // (undocumented)
@@ -460,6 +462,7 @@ export interface CatalogProvider {
     }[];
     // (undocumented)
     statement: Record<string, unknown> | null;
+    status_page: string | null;
     // (undocumented)
     unmetered_charges: string[];
     // (undocumented)
@@ -473,7 +476,6 @@ export interface CatalogProvider {
     uptime_30d: number | null;
     // (undocumented)
     verified_at: string | null;
-    // (undocumented)
     website: string;
 }
 
@@ -1394,7 +1396,7 @@ export interface VercelOptions extends CommonProviderOptions {
 }
 
 // @public (undocumented)
-export const VERSION = "0.5.0";
+export const VERSION = "0.5.1";
 
 // (No @packageDocumentation comment for this package)
 
