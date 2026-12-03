@@ -134,9 +134,10 @@ Copies run on the snapshot's provider, size and region, with no fallback. `sp.sn
 
 Let a person watch and take over the sandbox's desktop (a sign-in, a CAPTCHA, a visual check): get a link and give it
 to them. It opens in their web browser for an hour, with no key in it; anyone with it sees the screen, so send it only
-to that person. `viewOnly: true` lets them watch without control, `kind: "browser"` shows only the browser. Needs a
-sandbox with a desktop: create it with `provider: { require: ["live_view"] }`, or with the desktop template the catalog
-names for its provider.
+to that person. `viewOnly: true` lets them watch without control, `kind: "browser"` shows only the browser, and
+`deviceId` shows one of the sandbox's [mobile devices](#mobile-devices). The desktop and the browser need a sandbox
+with a desktop: create it with `provider: { require: ["live_view"] }`, or with the desktop template the catalog names
+for its provider.
 
 ```ts
 await using sbx = await sp.sandboxes.create({ sandbox: "e2b", template: "desktop" });
@@ -170,6 +171,18 @@ if (phone) {
   await sbx.devices.swipe(phone, 540, 1800, 540, 400);
   await sbx.devices.type(phone, "hello"); // 1 to 1000 characters
   await sbx.devices.key(phone, "enter"); // "back" (Android only), "home" or "enter"
+}
+```
+
+To hand a device to a person instead, get a live view link for it: they see the phone or tablet in their web browser
+and tap, swipe and type on it, unless `viewOnly: true`. The link works for an hour, like any [live view](#live-view).
+
+```ts
+await using sbx = await sp.sandboxes.create({ devices: [{ kind: "android_phone" }] });
+const phone = sbx.devices[0]?.id;
+if (phone) {
+  const { url } = await sbx.liveView({ deviceId: phone });
+  console.log(`Open ${url} to use the phone`);
 }
 ```
 

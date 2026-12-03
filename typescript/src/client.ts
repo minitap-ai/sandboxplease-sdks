@@ -1,4 +1,11 @@
-import { AuthenticationError, CommandError, errorFromStreamEvent, SandboxPleaseError, surface } from "./errors.js";
+import {
+  AuthenticationError,
+  CommandError,
+  errorFromStreamEvent,
+  InvalidRequestError,
+  SandboxPleaseError,
+  surface,
+} from "./errors.js";
 import { Http } from "./http.js";
 import { ndjson } from "./ndjson.js";
 import type {
@@ -210,19 +217,36 @@ export class Sandbox {
   }
 
   /**
-   * A link for a person to watch and control the sandbox's desktop, or only its browser, live in their web browser.
-   * Give it to the human: it works for an hour and anyone with it sees the screen. Needs a sandbox with a desktop:
-   * create it with `provider: { require: ["live_view"] }`, or with the desktop template the catalog names.
+   * A link for a person to watch and control the sandbox's desktop, only its browser, or one of its mobile devices
+   * (`deviceId`), live in their web browser. Give it to the human: it works for an hour and anyone with it sees the
+   * screen. A desktop needs a sandbox created with `provider: { require: ["live_view"] }`, or with the desktop
+   * template the catalog names.
    *
    * @example
    * const { url } = await sbx.liveView({ viewOnly: true });
    * console.log(`Watch the sandbox at ${url}`);
    */
   liveView(params: LiveViewParams = {}): Promise<LiveViewLink> {
-    const { kind, viewOnly } = params;
+    const { viewOnly, deviceId } = params;
+    const kind = params.kind ?? (deviceId !== undefined ? "device" : undefined);
+    if ((kind === "device") !== (deviceId !== undefined)) {
+      const message =
+        deviceId === undefined ? "A device live view needs a deviceId" : `A ${kind} live view takes no deviceId`;
+      return surface(
+        Promise.reject(
+          new InvalidRequestError(0, "invalid_request", message, {
+            hint: 'Pass kind: "device" with the deviceId of a device in sbx.devices, or neither',
+          }),
+        ),
+      );
+    }
     return surface(
       this.http.json("POST", `/v1/sandboxes/${this.id}/live-view`, {
-        body: { ...(kind ? { kind } : {}), ...(viewOnly !== undefined ? { view_only: viewOnly } : {}) },
+        body: {
+          ...(kind ? { kind } : {}),
+          ...(viewOnly !== undefined ? { view_only: viewOnly } : {}),
+          ...(deviceId !== undefined ? { device_id: deviceId } : {}),
+        },
         retry: true,
       }),
     );

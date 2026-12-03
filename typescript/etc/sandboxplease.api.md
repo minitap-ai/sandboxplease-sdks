@@ -1005,10 +1005,17 @@ export interface ListTemplatesParams {
 }
 
 // @public
+export type LiveViewKind = "desktop" | "browser" | "device";
+
+// @public
 export interface LiveViewLink {
+    device?: {
+        id: string;
+        kind: DeviceKind;
+    };
     expires_at: string;
     // (undocumented)
-    kind: "desktop" | "browser";
+    kind: LiveViewKind;
     url: string;
     // (undocumented)
     view_only: boolean;
@@ -1016,7 +1023,8 @@ export interface LiveViewLink {
 
 // @public (undocumented)
 export interface LiveViewParams {
-    kind?: "desktop" | "browser";
+    deviceId?: string;
+    kind?: LiveViewKind;
     viewOnly?: boolean;
 }
 

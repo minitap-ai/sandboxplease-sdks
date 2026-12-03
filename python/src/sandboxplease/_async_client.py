@@ -24,6 +24,7 @@ from ._shared import (
     connection_error,
     create_body,
     exec_body,
+    live_view_body,
     raise_for_status,
     resolve_config,
     should_retry,
@@ -413,15 +414,18 @@ class AsyncSandbox:
         return await self._http.json("POST", f"/v1/sandboxes/{self.id}/snapshot")
 
     @surface_async
-    async def live_view(self, kind: LiveViewKind = "desktop", view_only: bool = False) -> LiveViewLink:
-        """A link for a person to watch and control the sandbox's desktop, or only its browser (``kind="browser"``),
-        live in their web browser. Give it to the human: it works for an hour and anyone with it sees the screen;
-        ``view_only=True`` lets them watch without mouse or keyboard.
+    async def live_view(
+        self, kind: LiveViewKind | None = None, view_only: bool = False, device_id: str | None = None
+    ) -> LiveViewLink:
+        """A link for a person to watch and control the sandbox's desktop, only its browser (``kind="browser"``), or
+        one of its mobile devices (``device_id``, an id from ``sbx.devices``), live in their web browser. Give it to
+        the human: it works for an hour and anyone with it sees the screen; ``view_only=True`` lets them watch without
+        mouse, keyboard, tap or swipe. ``kind`` defaults to ``"device"`` with a ``device_id``, else ``"desktop"``.
 
-        Needs a sandbox with a desktop: create it with ``provider={"require": ["live_view"]}``, or with the desktop
-        template the catalog names.
+        A desktop needs a sandbox created with ``provider={"require": ["live_view"]}``, or with the desktop template
+        the catalog names.
         """
-        body = {"kind": kind, "view_only": view_only}
+        body = live_view_body(kind, view_only, device_id)
         return await self._http.json("POST", f"/v1/sandboxes/{self.id}/live-view", retry=True, json=body)
 
     @surface_async
