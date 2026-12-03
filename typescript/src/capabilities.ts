@@ -57,8 +57,10 @@ export type CapabilityId =
   | "ssh"
   | "desktop"
   | "browser"
+  | "live_view"
   | "code_interpreter"
   | "mobile_devices"
+  | "app_builds"
   | "isolation"
   | "regions"
   | "locations"
@@ -122,8 +124,10 @@ export type RequireName =
   | "ssh"
   | "desktop"
   | "browser"
+  | "live_view"
   | "code_interpreter"
   | "mobile_devices"
+  | "app_builds"
   | "regions"
   | "locations"
   | "eu_data_residency"
@@ -250,10 +254,14 @@ export interface CapabilityRequirements {
   desktop?: true;
   /** Browser: A headless or headed browser ready to drive inside or next to the sandbox. */
   browser?: true;
+  /** Live view: A link to watch and control the sandbox's desktop or browser from a web page. */
+  live_view?: true;
   /** Code interpreter: A Jupyter-style kernel that keeps state between runs and returns rich results. */
   code_interpreter?: true;
   /** Mobile devices: Attach Android and iOS devices to the sandbox. Only onshore.sh sandboxes take devices. */
   mobile_devices?: true;
+  /** App builds: Build an Android or iOS app from source in the sandbox and install it on its device. Only onshore.sh sandboxes build apps. */
+  app_builds?: true;
   /** Isolation: What separates your sandbox from others on the same machine, strongest first. Ranked best first: asking for one accepts it or better. */
   isolation?: "microvm" | "vm" | "gvisor" | "container";
   /** Regions: Where sandboxes run. `"any"` (or `true`) accepts any value. */
@@ -383,8 +391,10 @@ export interface CapabilityValues {
   ssh: boolean;
   desktop: boolean;
   browser: boolean;
+  live_view: boolean;
   code_interpreter: boolean;
   mobile_devices: boolean;
+  app_builds: boolean;
   isolation: "microvm" | "vm" | "gvisor" | "container";
   regions: ("eu" | "uk" | "us" | "canada" | "latin_america" | "asia" | "oceania" | "middle_east" | "africa")[];
   locations: string[];

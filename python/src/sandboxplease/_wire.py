@@ -97,8 +97,51 @@ class QuoteLimit(TypedDict):
     """
 
 
+class PricePerMinute(TypedDict):
+    """
+    Billed on credits only; on your own onshore.sh key onshore.sh bills you.
+    """
+
+    building: float
+    """
+    USD per started minute in which a build ran.
+    """
+    idle: float
+    """
+    USD per started minute without a build.
+    """
+
+
+class CatalogBuilder(TypedDict):
+    """
+    The list price of an onshore.sh app builder of one platform.
+    """
+
+    platform: Literal["android", "ios"]
+    price_per_minute: PricePerMinute
+    """
+    Billed on credits only; on your own onshore.sh key onshore.sh bills you.
+    """
+
+
 class CreditsPaused(TypedDict):
     reason: str
+
+
+class LiveView(TypedDict):
+    """
+    POST /v1/sandboxes/{id}/live-view on this provider; null: no live view.
+    """
+
+    kinds: list[Literal["desktop", "browser"]]
+    template: str | None
+    """
+    The template a sandbox must start from to have a desktop; null: every sandbox has one.
+    """
+    view_only: bool
+    """
+    Whether view_only links keep the person from using the mouse and keyboard.
+    """
 
 
 class ListPrice(TypedDict):
@@ -259,6 +302,35 @@ class TemplateBilledSize(TypedDict):
 
 
 SizeName = Literal["small", "standard", "large"]
+
+
+class MaxIdleCostAfterBuild(TypedDict):
+    """
+    USD a builder can bill idle after your last build: the idle release plus the started minute, at the idle price; null when unpriced.
+    """
+
+    android: float | None
+    ios: float | None
+
+
+class QuoteBuilderBilling(TypedDict):
+    builders: list[CatalogBuilder]
+    """
+    Per platform; a platform with no price is left out.
+    """
+    increment_s: int
+    """
+    Builders bill in steps of this many seconds: 60, every started minute counts whole.
+    """
+    idle_release_s: int
+    """
+    SandboxPlease releases a builder this many seconds after its last build.
+    """
+    max_idle_cost_after_build: MaxIdleCostAfterBuild
+    """
+    USD a builder can bill idle after your last build: the idle release plus the started minute, at the idle price; null when unpriced.
+    """
+    rule: str
 
 
 class QuoteDeviceBilling(TypedDict):
@@ -518,7 +590,7 @@ class CatalogProvider(TypedDict):
     """
     The provider's status page.
     """
-    features: list[Literal["pause", "ports", "fork", "snapshot", "custom_image"]]
+    features: list[Literal["pause", "ports", "fork", "snapshot", "custom_image", "live_view"]]
     capabilities: CatalogCapabilities
     isolation: Literal["microvm", "vm", "gvisor", "container"]
     regions: list[str]
@@ -536,6 +608,10 @@ class CatalogProvider(TypedDict):
     credits_paused: CreditsPaused | None
     access: CatalogAccess
     proven_at: str | None
+    live_view: LiveView | None
+    """
+    POST /v1/sandboxes/{id}/live-view on this provider; null: no live view.
+    """
     gpus: list[CatalogGpu]
     """
     GPUs the gpu parameter attaches on this provider, empty when none.
@@ -674,11 +750,11 @@ class SandboxInfo(TypedDict):
     """
     cost: float
     """
-    USD billed so far, devices included.
+    USD billed so far, devices and app builders included.
     """
     compute_cost: float
     """
-    USD billed so far for the sandbox itself, without devices: cost minus device_cost.
+    USD billed so far for the sandbox itself, without devices and app builders: cost minus device_cost and builder_cost.
     """
     fallback: Fallback | None
     """
@@ -719,6 +795,10 @@ class SandboxInfo(TypedDict):
     device_minutes: int
     """
     Started minutes the devices have billed so far, rounded up (61 s bills 2); device_cost is device_minutes × device_price_per_minute.
+    """
+    builder_cost: float
+    """
+    What its app builders cost so far on credits, included in cost; 0 on your own provider key, where the provider bills you.
     """
     ended_at: str | None
     """
@@ -783,7 +863,19 @@ class Snapshot(TypedDict):
 
 class Catalog(TypedDict):
     devices_live: bool
+    live_view_live: bool
+    """
+    Whether live view is open; while false every provider's live_view is null and its calls answer feature_not_live.
+    """
     devices: list[CatalogDevice]
+    builds_live: bool
+    """
+    Whether app builds are open; while false, builders is empty.
+    """
+    builders: list[CatalogBuilder]
+    """
+    App builder list prices per platform; a platform with no price is left out.
+    """
     providers: list[CatalogProvider]
     not_supported: list[NotSupportedItem]
     """
@@ -818,6 +910,10 @@ class QuoteCandidate(TypedDict):
     device_billing: QuoteDeviceBilling | None
     """
     How the devices bill, apart from the sandbox's compute; null without devices.
+    """
+    builder_billing: NotRequired[QuoteBuilderBilling]
+    """
+    How app builders bill, apart from the sandbox and its devices; only on a provider that builds apps.
     """
     estimate: QuoteEstimate | None
     """
@@ -881,6 +977,7 @@ class TemplateList(TypedDict):
 
 __all__ = [
     "BaseImage",
+    "CatalogBuilder",
     "CatalogDevice",
     "Device",
     "DeviceKind",
@@ -893,6 +990,7 @@ __all__ = [
     "NetworkAllow",
     "NetworkPolicy",
     "Quote",
+    "QuoteBuilderBilling",
     "QuoteCandidate",
     "QuoteDeviceBilling",
     "QuoteLimit",
