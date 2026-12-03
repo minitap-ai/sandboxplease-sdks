@@ -168,6 +168,35 @@ phone = next(d for d in sp.catalog()["devices"] if d["kind"] == "android_phone")
 print(f"{phone['label']}: ${phone['price_per_minute']}/min")
 ```
 
+## App builds
+
+An onshore.sh sandbox builds an Android or iOS app from a project folder inside it and installs it on the sandbox's
+device. A sandbox with devices runs there; without devices, create it with `sandbox="minisandbox"`. Other providers
+raise `InvalidRequestError` with code `feature_not_supported`.
+
+```python
+with sp.sandboxes.create(devices=[{"kind": "android_phone"}]) as sbx:
+    started = sbx.builds.create("android", "/home/user/app")
+    print(started.get("excluded"))  # secret-like files not sent to the builder, e.g. ['.env']
+    build = sbx.builds.wait(started["id"], timeout=30 * 60)
+    if build["status"] == "succeeded":
+        print(f"Installed on {build['installed_on']} in {build['duration_s']}s")
+    else:
+        print(build.get("errors"), sbx.builds.logs(build["id"]))
+```
+
+`android={"task": ..., "module": ...}` and `ios={"scheme", "workspace", "project", "configuration", "expo_app_dir"}`
+pick what to build (`assembleDebug` and `Debug` by default; iOS builds run on the simulator). `install="none"` skips
+the install, a device id picks the device. A second build on the same platform raises `build_busy` while one runs:
+pass `replace=True` to cancel the first. `wait()` reads the build every 3 seconds and raises `wait_timeout` when its
+timeout passes, leaving the build running; `sbx.builds.cancel(build_id)` stops it. `AsyncSandboxPlease` has the same
+methods, awaited.
+
+The first build of a platform starts a builder, billed per started minute on credits at onshore.sh's list price, a
+higher price in a minute where a build ran than when idle, until 10 minutes without a build. `sbx.builds.list()`
+returns the builds and the builders with their `price_per_minute` and `cost`. On your own onshore.sh key, onshore.sh
+bills the builder to your account and SandboxPlease bills nothing for it. Guide: https://sandboxplease.com/docs/builds
+
 ## Errors
 
 Every error subclasses `SandboxPleaseError` and prints what to do next:

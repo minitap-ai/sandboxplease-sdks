@@ -7,6 +7,7 @@ import {
   ConnectionError,
   DeviceLimitError,
   FeatureNotLiveError,
+  InvalidRequestError,
   NoEligibleProviderError,
   NotFoundError,
   RateLimitError,
@@ -373,5 +374,105 @@ describe("version", () => {
   it("matches package.json", async () => {
     const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
     expect(VERSION).toBe(pkg.version);
+  });
+});
+
+describe("builds", () => {
+  const build = (status: string, extra: Record<string, unknown> = {}) => ({
+    id: "bld_1",
+    sandbox_id: "sbx_1",
+    platform: "android",
+    status,
+    created_at: "2026-12-03T10:00:00Z",
+    started_at: null,
+    ended_at: null,
+    duration_s: null,
+    incremental: null,
+    exit_code: null,
+    installed_on: null,
+    install_error: null,
+    cancel_reason: null,
+    error: null,
+    ...extra,
+  });
+  const routes = (calls: { url: string; init: RequestInit }[]) =>
+    calls.map((c) => `${c.init.method} ${c.url.replace("http://api.test", "")}`);
+
+  it("starts a build with the API's field names and reads it, its list, its log and its cancel", async () => {
+    const list = { builds: [build("running")], builders: [] };
+    const { fetch, calls } = fakeFetch(
+      json(201, sandbox),
+      json(202, { ...build("syncing"), excluded: [".env"] }),
+      json(200, build("running")),
+      json(200, list),
+      () => new Response("BUILD SUCCESSFUL\n", { headers: { "content-type": "text/plain" } }),
+      json(200, build("cancelled", { cancel_reason: "user" })),
+    );
+    const sbx = await client(fetch).sandboxes.create();
+    const started = await sbx.builds.create({
+      platform: "android",
+      path: "/home/user/app",
+      install: "none",
+      timeout: 600,
+      includeSecrets: true,
+      android: { task: "assembleRelease" },
+    });
+    expect(started.excluded).toEqual([".env"]);
+    expect(JSON.parse(calls[1]!.init.body as string)).toEqual({
+      platform: "android",
+      path: "/home/user/app",
+      install: "none",
+      timeout_s: 600,
+      include_secrets: true,
+      android: { task: "assembleRelease" },
+    });
+    expect((await sbx.builds.get("bld_1")).status).toBe("running");
+    expect(await sbx.builds.list()).toEqual(list);
+    expect(await sbx.builds.logs("bld_1")).toBe("BUILD SUCCESSFUL\n");
+    expect((await sbx.builds.cancel("bld_1")).cancel_reason).toBe("user");
+    expect(routes(calls)).toEqual([
+      "POST /v1/sandboxes",
+      "POST /v1/sandboxes/sbx_1/builds",
+      "GET /v1/sandboxes/sbx_1/builds/bld_1",
+      "GET /v1/sandboxes/sbx_1/builds",
+      "GET /v1/sandboxes/sbx_1/builds/bld_1/logs",
+      "POST /v1/sandboxes/sbx_1/builds/bld_1/cancel",
+    ]);
+  });
+
+  it("waits until the build ended and returns its errors", async () => {
+    const failed = build("failed", { errors: [{ file: "App.kt", line: 3, col: 1, message: "boom" }], log_tail: "x" });
+    const { fetch, calls } = fakeFetch(
+      json(201, sandbox),
+      json(200, build("syncing")),
+      json(200, build("running")),
+      json(200, failed),
+    );
+    const sbx = await client(fetch).sandboxes.create();
+    expect(await sbx.builds.wait("bld_1", { intervalMs: 1 })).toEqual(failed);
+    expect(calls).toHaveLength(4);
+  });
+
+  it("throws wait_timeout without cancelling the build", async () => {
+    const { fetch, calls } = fakeFetch(json(201, sandbox), json(200, build("running")));
+    const sbx = await client(fetch).sandboxes.create();
+    const error = await sbx.builds.wait("bld_1", { timeoutMs: 20, intervalMs: 5 }).catch((e) => e);
+    expect(error).toMatchObject({ code: "wait_timeout", status: 0 });
+    expect(routes(calls).filter((c) => c.endsWith("/cancel"))).toEqual([]);
+  });
+
+  it("throws the API's refusals as typed errors", async () => {
+    const refusal = (code: string) => ({ error: { code, message: code, hint: "replace: true" } });
+    const { fetch } = fakeFetch(
+      json(201, sandbox),
+      json(422, refusal("feature_not_supported")),
+      json(409, refusal("build_busy")),
+      json(404, refusal("not_found")),
+    );
+    const sbx = await client(fetch).sandboxes.create();
+    const options = { platform: "ios", path: "/app" } as const;
+    await expect(sbx.builds.create(options)).rejects.toBeInstanceOf(InvalidRequestError);
+    await expect(sbx.builds.create(options)).rejects.toMatchObject({ status: 409, code: "build_busy" });
+    await expect(sbx.builds.get("bld_x")).rejects.toBeInstanceOf(NotFoundError);
   });
 });

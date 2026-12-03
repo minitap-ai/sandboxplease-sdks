@@ -216,6 +216,7 @@ export class CommandError extends SandboxPleaseError {
 const byCode: Record<string, typeof SandboxPleaseError> = {
   device_limit_reached: DeviceLimitError,
   feature_not_live: FeatureNotLiveError,
+  feature_not_supported: InvalidRequestError,
   insufficient_credits: InsufficientCreditsError,
   key_limit_reached: KeyLimitError,
   key_disabled: KeyPolicyError,

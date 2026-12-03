@@ -10,10 +10,14 @@ import httpx
 
 from ._errors import surface
 from ._shared import (
+    BUILD_CREATE_TIMEOUT,
+    BUILD_ENDED,
     USER_AGENT,
     ExecCollector,
     OutputCallback,
     backoff_delay,
+    build_body,
+    build_wait_timeout,
     connection_error,
     create_body,
     exec_body,
@@ -22,12 +26,17 @@ from ._shared import (
     should_retry,
 )
 from ._types import (
+    AndroidBuildOptions,
     AnyExecOptions,
     AnyProviderOptions,
+    Build,
+    BuildList,
+    BuildPlatform,
     CustomSize,
     DeviceRequest,
     ExecResult,
     GpuRequest,
+    IosBuildOptions,
     ProviderPreferences,
 )
 from ._wire import (
@@ -110,6 +119,77 @@ class Ports:
         return self._http.json("GET", f"{self._path}/{port}", retry=True)["url"]
 
 
+class Builds:
+    """Android and iOS app builds from source in the sandbox, installed on its device. Only onshore.sh sandboxes build
+    apps: a sandbox with devices runs there, or create it with ``sandbox="minisandbox"``. A builder bills per started
+    minute from its first build until 10 minutes without a build; ``list()`` shows its price and cost."""
+
+    def __init__(self, http: _Http, sandbox_id: str) -> None:
+        self._http = http
+        self._path = f"/v1/sandboxes/{sandbox_id}/builds"
+
+    @surface
+    def create(
+        self,
+        platform: BuildPlatform,
+        path: str,
+        *,
+        install: str | None = None,
+        clean: bool | None = None,
+        timeout: int | None = None,
+        include: list[str] | None = None,
+        include_secrets: bool | None = None,
+        replace: bool | None = None,
+        android: AndroidBuildOptions | None = None,
+        ios: IosBuildOptions | None = None,
+    ) -> Build:
+        """Start a build of the project folder ``path`` inside the sandbox and return at once, while it runs.
+
+        ``install`` is ``"auto"`` (default: the sandbox's device of that platform, when it has exactly one),
+        ``"none"`` or a device id. ``timeout`` stops the build after that many seconds (60 to 3600, default 1800).
+        ``include`` lists globs to send even if they look secret or ``.gitignore`` skips them; ``include_secrets``
+        sends every secret-like file. ``replace=True`` cancels the build running on this platform instead of raising
+        ``build_busy``. ``android`` and ``ios`` pick what to build. Wait for it with ``wait(build["id"])``.
+        """
+        body = build_body(platform, path, install, clean, timeout, include, include_secrets, replace, android, ios)
+        return self._http.json("POST", self._path, json=body, timeout=BUILD_CREATE_TIMEOUT)
+
+    @surface
+    def get(self, build_id: str) -> Build:
+        """The build, with its compiler ``errors`` and ``log_tail`` once it ended."""
+        return self._http.json("GET", f"{self._path}/{quote(build_id, safe='')}", retry=True)
+
+    @surface
+    def list(self) -> BuildList:
+        """The sandbox's builds, newest first, and its builders with their price and cost."""
+        return self._http.json("GET", self._path, retry=True)
+
+    @surface
+    def logs(self, build_id: str) -> str:
+        """The full log of an ended build. A running build raises with code ``build_running``: ``wait()`` first."""
+        return (self._http.request("GET", f"{self._path}/{quote(build_id, safe='')}/logs", retry=True)).text
+
+    @surface
+    def cancel(self, build_id: str) -> Build:
+        return self._http.json("POST", f"{self._path}/{quote(build_id, safe='')}/cancel", retry=True)
+
+    @surface
+    def wait(self, build_id: str, *, timeout: float = 2700.0, interval: float = 3.0) -> Build:
+        """Read the build every ``interval`` seconds until it ended, and return it.
+
+        After ``timeout`` seconds it raises a ``SandboxPleaseError`` with code ``wait_timeout`` and leaves the build
+        running.
+        """
+        deadline = time.monotonic() + timeout
+        while True:
+            build = self.get(build_id)
+            if build["status"] in BUILD_ENDED:
+                return build
+            if time.monotonic() + interval > deadline:
+                raise build_wait_timeout(build_id, build["status"], timeout)
+            time.sleep(interval)
+
+
 class Sandbox:
     """A running sandbox. Use it as a context manager to kill it automatically."""
 
@@ -119,6 +199,7 @@ class Sandbox:
         self.info = info
         self.files = Files(http, self.id)
         self.ports = Ports(http, self.id)
+        self.builds = Builds(http, self.id)
 
     @property
     def provider(self) -> str:

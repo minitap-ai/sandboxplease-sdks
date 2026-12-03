@@ -5,6 +5,13 @@
 ```ts
 
 // @public (undocumented)
+export interface AndroidBuildOptions {
+    // (undocumented)
+    module?: string;
+    task?: string;
+}
+
+// @public (undocumented)
 export interface Attempt {
     // (undocumented)
     error?: string;
@@ -68,6 +75,118 @@ export interface BlaxelOptions extends CommonProviderOptions {
         }[];
         [field: string]: unknown;
     };
+}
+
+// @public
+export interface Build {
+    // (undocumented)
+    cancel_reason: string | null;
+    // (undocumented)
+    created_at: string;
+    // (undocumented)
+    duration_s: number | null;
+    // (undocumented)
+    ended_at: string | null;
+    // (undocumented)
+    error: string | null;
+    errors?: BuildError[];
+    excluded?: string[];
+    // (undocumented)
+    exit_code: number | null;
+    // (undocumented)
+    id: string;
+    incremental: boolean | null;
+    // (undocumented)
+    install_error: string | null;
+    installed_on: string | null;
+    log_tail?: string;
+    // (undocumented)
+    platform: BuildPlatform;
+    // (undocumented)
+    sandbox_id: string;
+    // (undocumented)
+    started_at: string | null;
+    // (undocumented)
+    status: BuildStatus;
+}
+
+// @public (undocumented)
+export interface BuildCreateOptions {
+    // (undocumented)
+    android?: AndroidBuildOptions;
+    clean?: boolean;
+    include?: string[];
+    includeSecrets?: boolean;
+    install?: "auto" | "none" | (string & {});
+    // (undocumented)
+    ios?: IosBuildOptions;
+    path: string;
+    // (undocumented)
+    platform: BuildPlatform;
+    replace?: boolean;
+    timeout?: number;
+}
+
+// @public
+export interface Builder {
+    cost: number;
+    // (undocumented)
+    created_at: string;
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    platform: BuildPlatform;
+    price_per_minute: {
+        building: number;
+        idle: number;
+    };
+    // (undocumented)
+    released_at: string | null;
+    // (undocumented)
+    status: "starting" | "ready" | "released";
+}
+
+// @public
+export interface BuildError {
+    // (undocumented)
+    col: number | null;
+    // (undocumented)
+    file: string;
+    // (undocumented)
+    line: number | null;
+    // (undocumented)
+    message: string;
+}
+
+// @public (undocumented)
+export interface BuildList {
+    builders: Builder[];
+    builds: Build[];
+}
+
+// @public (undocumented)
+export type BuildPlatform = "android" | "ios";
+
+// @public
+export class Builds {
+    // Warning: (ae-forgotten-export) The symbol "Http" needs to be exported by the entry point index.d.ts
+    constructor(http: Http, base: string);
+    // (undocumented)
+    cancel(id: string): Promise<Build>;
+    create(options: BuildCreateOptions): Promise<Build>;
+    get(id: string): Promise<Build>;
+    list(): Promise<BuildList>;
+    logs(id: string): Promise<string>;
+    wait(id: string, options?: BuildWaitOptions): Promise<Build>;
+}
+
+// @public
+export type BuildStatus = "starting" | "syncing" | "running" | "succeeded" | "failed" | "cancelled" | "timed_out" | "lost";
+
+// @public (undocumented)
+export interface BuildWaitOptions {
+    intervalMs?: number;
+    timeoutMs?: number;
 }
 
 // @public
@@ -739,7 +858,6 @@ export interface FileEntry {
 
 // @public (undocumented)
 export class Files {
-    // Warning: (ae-forgotten-export) The symbol "Http" needs to be exported by the entry point index.d.ts
     constructor(http: Http, base: string);
     // (undocumented)
     list(path: string): Promise<FileEntry[]>;
@@ -778,6 +896,18 @@ export class InsufficientCreditsError extends SandboxPleaseError {
 export class InvalidRequestError extends SandboxPleaseError {
     // (undocumented)
     name: string;
+}
+
+// @public
+export interface IosBuildOptions {
+    configuration?: string;
+    expo_app_dir?: string;
+    // (undocumented)
+    project?: string;
+    // (undocumented)
+    scheme?: string;
+    // (undocumented)
+    workspace?: string;
 }
 
 // @public
@@ -1090,6 +1220,8 @@ export class Sandbox {
     // (undocumented)
     [Symbol.asyncDispose](): Promise<void>;
     constructor(http: Http, info: SandboxInfo);
+    // (undocumented)
+    readonly builds: Builds;
     get coldStartMs(): number;
     get devicePricePerMinute(): number;
     get devices(): Device[];
