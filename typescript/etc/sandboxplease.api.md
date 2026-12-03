@@ -733,6 +733,9 @@ export interface Device {
 }
 
 // @public
+export type DeviceKey = "back" | "home" | "enter";
+
+// @public
 export type DeviceKind = "android_phone" | "android_tablet" | "ios_simulator" | "ipad" | "apple_watch" | "iphone_duo" | "android_physical" | "android_tv" | "iphone_physical";
 
 // @public
@@ -751,6 +754,18 @@ export interface DeviceRequest {
     // (undocumented)
     kind: DeviceKind;
     os_version?: string;
+}
+
+// @public
+export class Devices extends Array<Device> {
+    // (undocumented)
+    static get [Symbol.species](): ArrayConstructor;
+    constructor(http: Http, base: string, devices: Device[]);
+    key(deviceId: string, key: DeviceKey): Promise<void>;
+    screenshot(deviceId: string): Promise<Uint8Array>;
+    swipe(deviceId: string, x1: number, y1: number, x2: number, y2: number): Promise<void>;
+    tap(deviceId: string, x: number, y: number): Promise<void>;
+    type(deviceId: string, text: string): Promise<void>;
 }
 
 // @public
@@ -1224,7 +1239,7 @@ export class Sandbox {
     readonly builds: Builds;
     get coldStartMs(): number;
     get devicePricePerMinute(): number;
-    get devices(): Device[];
+    get devices(): Devices;
     exec(cmd: string, options?: ExecOptions): Promise<ExecResult>;
     get fallback(): Fallback | null;
     // (undocumented)
@@ -1358,6 +1373,7 @@ export class SandboxPleaseError extends Error {
 export interface SandboxPleaseOptions {
     apiKey?: string;
     baseURL?: string;
+    deviceBootTimeout?: number;
     // (undocumented)
     fetch?: typeof fetch;
     maxRetries?: number;

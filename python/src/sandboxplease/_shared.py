@@ -65,6 +65,13 @@ def backoff_delay(attempt: int, retry_after: str | None) -> float:
     return base / 2 + random.random() * (base / 2)
 
 
+def boot_delay(error: SandboxPleaseError, attempt: int, waited: float, boot_timeout: float) -> float:
+    """Seconds to wait before retrying a call to a device still booting, 0 to give up and raise ``error``."""
+    if error.code != "device_booting":
+        return 0.0
+    return max(min(0.5 * 2**attempt, 4.0, boot_timeout - waited), 0.0)
+
+
 def should_retry(res: httpx.Response, attempt: int, max_retries: int) -> bool:
     return attempt < max_retries and res.status_code in RETRYABLE_STATUS
 

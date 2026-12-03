@@ -151,6 +151,26 @@ with sp.sandboxes.create(devices=[{"kind": "android_phone", "os_version": "15"}]
     print(sbx.provider, sbx.devices)  # minisandbox [{'id': ..., 'kind': 'android_phone', 'os_version': '15'}]
 ```
 
+`sbx.devices` is still a list of the attached devices, and it also drives one from your own code: take a screenshot
+(PNG bytes), then tap, swipe, type or press a key. Coordinates are pixels of the screenshot.
+
+```python
+from pathlib import Path
+
+with sp.sandboxes.create(devices=[{"kind": "android_phone"}]) as sbx:
+    phone = sbx.devices[0].get("id")  # absent while the sandbox is paused
+    if phone:
+        Path("screen.png").write_bytes(sbx.devices.screenshot(phone))
+        sbx.devices.tap(phone, 540, 1200)
+        sbx.devices.swipe(phone, 540, 1800, 540, 400)
+        sbx.devices.type(phone, "hello")  # 1 to 1000 characters
+        sbx.devices.key(phone, "enter")  # "back" (Android only), "home" or "enter"
+```
+
+`AsyncSandbox.devices` takes the same calls with `await`. A device answers once it has booted: until then each call
+retries for up to `device_boot_timeout` seconds (60 by default), then raises the API's error with code
+`device_booting`. Inputs are not retried on other errors, so a tap never lands twice.
+
 Asking for a coming-soon kind raises `FeatureNotLiveError` and records your interest. Pausing
 the sandbox releases its devices and stops their billing; resuming boots new devices of the same kinds, so reinstall
 the app after a resume. Guide: https://sandboxplease.com/docs/mobile-devices
@@ -224,11 +244,12 @@ SandboxPlease(
     base_url="https://api.sandboxplease.com",  # default: SANDBOXPLEASE_BASE_URL, then this
     timeout=60.0,  # seconds per request
     max_retries=2,  # on 429, 5xx and network errors, with exponential backoff
+    device_boot_timeout=60.0,  # seconds sbx.devices calls wait for a device still booting
 )
 ```
 
 Reads, kills, file writes and `sandboxes.create` are retried; `create` sends an `Idempotency-Key`, so a retry never
-starts a second sandbox. `exec`, `pause`, `resume` and `snapshot` are not retried.
+starts a second sandbox. `exec`, `pause`, `resume`, `snapshot` and device inputs are not retried.
 
 ## Development
 

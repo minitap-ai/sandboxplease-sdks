@@ -18,6 +18,7 @@ export interface HttpConfig {
   fetch: typeof fetch;
   timeout: number;
   maxRetries: number;
+  deviceBootTimeout: number;
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -37,6 +38,14 @@ export class Http {
 
   constructor(config: HttpConfig) {
     this.#config = config;
+  }
+
+  get deviceBootTimeout(): number {
+    return this.#config.deviceBootTimeout;
+  }
+
+  sleep(ms: number): Promise<void> {
+    return (this.#config.sleep ?? wait)(ms);
   }
 
   async raw(method: string, path: string, options: RequestOptions = {}): Promise<Response> {

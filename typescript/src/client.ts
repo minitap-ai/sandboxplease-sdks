@@ -11,6 +11,7 @@ import type {
   CreateSandboxesParams,
   CreateSandboxParams,
   Device,
+  DeviceKey,
   ExecOptions,
   ExecResult,
   Fallback,
@@ -38,6 +39,8 @@ export interface SandboxPleaseOptions {
   timeout?: number;
   /** Retries on 429, 5xx and network errors, with exponential backoff. Default 2. */
   maxRetries?: number;
+  /** Milliseconds `sandbox.devices` calls keep retrying while a device is still booting. Default 60 000; 0 to not wait. */
+  deviceBootTimeout?: number;
   fetch?: typeof fetch;
 }
 
@@ -77,11 +80,16 @@ export class Sandbox {
   }
 
   /**
-   * Mobile devices attached to the sandbox, empty when none were asked. Drive them from inside the sandbox with
-   * onshore.sh's device tool. A pause releases them (they lose their ids); a resume boots new ones of the same kinds.
+   * Mobile devices attached to the sandbox, empty when none were asked: an array of them that also takes screenshots
+   * and sends taps, swipes, text and keys. A pause releases them (they lose their ids); a resume boots new ones of the
+   * same kinds.
+   *
+   * @example
+   * const png = await sbx.devices.screenshot("dev_1");
+   * await sbx.devices.tap("dev_1", 540, 1200);
    */
-  get devices(): Device[] {
-    return this.info.devices ?? [];
+  get devices(): Devices {
+    return new Devices(this.http, `/v1/sandboxes/${this.id}/devices`, this.info.devices ?? []);
   }
 
   /** Region the sandbox runs in, e.g. `"eu"`. */
@@ -335,6 +343,76 @@ export class Builds {
   }
 }
 
+/**
+ * The devices attached to a sandbox, as an array, with calls that drive one live. Coordinates are pixels of the
+ * device's screenshot. While a device is still booting, each call retries until the client's `deviceBootTimeout`,
+ * then throws the `device_booting` error.
+ */
+export class Devices extends Array<Device> {
+  static override get [Symbol.species](): ArrayConstructor {
+    return Array;
+  }
+
+  readonly #http: Http;
+  readonly #base: string;
+
+  constructor(http: Http, base: string, devices: Device[]) {
+    super();
+    this.#http = http;
+    this.#base = base;
+    this.push(...devices);
+  }
+
+  /** The device's current screen as image bytes (PNG). */
+  screenshot(deviceId: string): Promise<Uint8Array> {
+    const shot = this.whenBooted(() =>
+      this.#http.raw("GET", `${this.#base}/${encodeURIComponent(deviceId)}/screen`, { retry: true }),
+    );
+    return surface(shot.then(async (res) => new Uint8Array(await res.arrayBuffer())));
+  }
+
+  /** Tap at (`x`, `y`). */
+  tap(deviceId: string, x: number, y: number): Promise<void> {
+    return this.input(deviceId, { type: "tap", x, y });
+  }
+
+  /** Swipe from (`x1`, `y1`) to (`x2`, `y2`). */
+  swipe(deviceId: string, x1: number, y1: number, x2: number, y2: number): Promise<void> {
+    return this.input(deviceId, { type: "swipe", x1, y1, x2, y2 });
+  }
+
+  /** Type `text` (1 to 1000 characters) into the focused field. */
+  type(deviceId: string, text: string): Promise<void> {
+    return this.input(deviceId, { type: "text", text });
+  }
+
+  /** Press a key. `"back"` exists on Android only. */
+  key(deviceId: string, key: DeviceKey): Promise<void> {
+    return this.input(deviceId, { type: "key", key });
+  }
+
+  private input(deviceId: string, body: Record<string, unknown>): Promise<void> {
+    const sent = this.whenBooted(() =>
+      this.#http.json("POST", `${this.#base}/${encodeURIComponent(deviceId)}/input`, { body }),
+    );
+    return surface(sent.then(() => undefined));
+  }
+
+  private async whenBooted<T>(request: () => Promise<T>): Promise<T> {
+    let waited = 0;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await request();
+      } catch (error) {
+        const delay = Math.min(500 * 2 ** attempt, 4000, this.#http.deviceBootTimeout - waited);
+        if (!(error instanceof SandboxPleaseError && error.code === "device_booting") || delay <= 0) throw error;
+        await this.#http.sleep(delay);
+        waited += delay;
+      }
+    }
+  }
+}
+
 export class Sandboxes {
   constructor(private readonly http: Http) {}
 
@@ -455,6 +533,7 @@ export class SandboxPlease {
       fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
       timeout: options.timeout ?? 60_000,
       maxRetries: options.maxRetries ?? 2,
+      deviceBootTimeout: options.deviceBootTimeout ?? 60_000,
     });
     this.sandboxes = new Sandboxes(this.http);
     this.snapshots = new Snapshots(this.http);
