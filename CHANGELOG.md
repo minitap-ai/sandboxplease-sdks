@@ -7,6 +7,8 @@ the new version.
 ## Unreleased
 
 - Catalog providers carry `docs_url`, `pricing_url` and `status_page` links.
+- miniSandbox is now called onshore.sh; the provider id stays `minisandbox` (`onshore` is accepted as an alias by
+  the API).
 
 ## 0.5.0 (2026-12-02)
 

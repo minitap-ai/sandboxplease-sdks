@@ -132,8 +132,8 @@ Copies run on the snapshot's provider, size and region, with no fallback. `sp.sn
 
 ## Mobile devices
 
-Attach cloud devices to a miniSandbox sandbox (the only provider that takes them). Your agent drives them from inside
-the sandbox with miniSandbox's device tool, documented by miniSandbox. Kinds: `android_phone`, `android_tablet`, `ios_simulator` (an iPhone), `ipad`, `apple_watch` and
+Attach cloud devices to an onshore.sh sandbox (the only provider that takes them). Your agent drives them from inside
+the sandbox with onshore.sh's device tool, documented by onshore.sh. Kinds: `android_phone`, `android_tablet`, `ios_simulator` (an iPhone), `ipad`, `apple_watch` and
 `iphone_duo` (a foldable iPhone). Coming soon: `android_physical`, `android_tv` and `iphone_physical`; asking for one
 raises `FeatureNotLiveError` and records your interest.
 
