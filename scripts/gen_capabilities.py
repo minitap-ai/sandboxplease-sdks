@@ -1,6 +1,9 @@
 """Generates the capability types of both SDKs from the API's capability catalog (GET /v1/catalog/capabilities).
 
-Usage: python3 scripts/gen_capabilities.py [--api URL] [--check | --changelog]
+Usage: python3 scripts/gen_capabilities.py [--api URL] [--check [--advisory] | --changelog]
+
+--check fails only when the types differ (a capability, field or value added, removed or changed). Doc comments that
+differ alone, the API rewording a description, are reported and pass: the API sync pull request refreshes them.
 """
 
 from __future__ import annotations
@@ -220,6 +223,13 @@ def formatted(path: Path, text: str) -> str:
     return subprocess.run(cmd, cwd=cwd, input=text, capture_output=True, text=True, check=True).stdout
 
 
+def shape(text: str) -> str:
+    """The generated file without its doc comments, comments, layout and trailing commas: what the types are."""
+    text = re.sub(r'/\*.*?\*/|""".*?"""', "", text, flags=re.S)
+    text = re.sub(r"(?m)^\s*(//|#).*$", "", text)
+    return re.sub(r",([\]})])", r"\1", re.sub(r"\s+", "", text))
+
+
 def capability_ids(ts: str) -> list[str]:
     block = ts.partition("export interface CapabilityValues {")[2].partition("\n}")[0]
     return re.findall(r"^  (\w+):", block, re.M)
@@ -247,7 +257,8 @@ def add_changelog_entry(changelog: str, entry: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--api", default="https://api.sandboxplease.com")
-    parser.add_argument("--check", action="store_true", help="fail when the committed files differ")
+    parser.add_argument("--check", action="store_true", help="fail when the committed types differ")
+    parser.add_argument("--advisory", action="store_true", help="with --check, warn instead of failing")
     parser.add_argument("--changelog", action="store_true", help="add a CHANGELOG entry when the files change")
     args = parser.parse_args()
     catalog = fetch(args.api)
@@ -256,11 +267,15 @@ def main() -> int:
     }
     stale = [path for path, text in outputs.items() if not path.exists() or path.read_text() != text]
     if args.check:
+        drifted = [path for path in stale if not path.exists() or shape(path.read_text()) != shape(outputs[path])]
         for path in stale:
+            what = "types are stale" if path in drifted else "doc comments differ (types match)"
             print(
-                f"{path.relative_to(ROOT)} is stale: run scripts/gen_capabilities.py --api {args.api}", file=sys.stderr
+                f"{path.relative_to(ROOT)}: {what}: run scripts/gen_capabilities.py --api {args.api}", file=sys.stderr
             )
-        return 1 if stale else 0
+        if drifted and args.advisory:
+            print("::warning::Capability types drift from the API: the API sync pull request updates them.")
+        return 1 if drifted and not args.advisory else 0
     if args.changelog and stale:
         old_ids = capability_ids(TS_OUT.read_text()) if TS_OUT.exists() else []
         entry = changelog_entry(old_ids, capability_ids(outputs[TS_OUT]))
