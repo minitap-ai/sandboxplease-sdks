@@ -30,6 +30,7 @@ EXPORTED = {
     "Catalog": "Catalog",
     "BaseImage": "BaseImage",
     "TemplateList": "TemplateList",
+    "LiveViewLink": "LiveViewLink",
 }
 RENAMED = {"BilledPer": "QuoteBilledPer"}
 # Generated types the package re-exports (its `__all__` takes _wire's): every type a user can meet in a response and may
@@ -46,6 +47,7 @@ PUBLIC = (
     "Gpu",
     "KeyInfo",
     "KillAllResult",
+    "LiveViewLink",
     "NetworkAllow",
     "NetworkPolicy",
     "Quote",

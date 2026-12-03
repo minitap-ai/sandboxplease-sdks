@@ -3112,7 +3112,7 @@
       "post": {
         "operationId": "liveView",
         "summary": "Get a live view link",
-        "description": "A link for a person to watch and control the sandbox's desktop, or only its browser, live in a web page. Give it to the human: it opens on SandboxPlease and never shows a provider key. It works for 1 hour, and anyone with it sees the screen; view_only: true lets them watch without control. Create the sandbox with provider: { require: [\"live_view\"] }, or with the desktop template of a provider listed in /docs/live-view. The live view costs nothing more and does not extend the sandbox's timeout.",
+        "description": "A link for a person to watch and control the sandbox's desktop, or only its browser, live in a web page. Give it to the human: it opens on SandboxPlease and never shows a provider key. It works for 1 hour, and anyone with it sees the screen; view_only: true lets them watch without control. Create the sandbox with provider: { require: [\"live_view\"] }, or with the desktop template of a provider listed in /docs/live-view. For a mobile device of the sandbox, pass kind: \"device\" and its device_id: any sandbox with devices has one. The live view costs nothing more and does not extend the sandbox's timeout.",
         "tags": [
           "Commands and files"
         ],
@@ -3145,13 +3145,20 @@
                 "type": "object",
                 "properties": {
                   "kind": {
-                    "description": "desktop (the default) or browser: only the browser window.",
+                    "description": "desktop (the default), browser: only the browser window, or device: one of the sandbox's mobile devices.",
                     "default": "desktop",
                     "type": "string",
                     "enum": [
                       "desktop",
-                      "browser"
+                      "browser",
+                      "device"
                     ]
+                  },
+                  "device_id": {
+                    "description": "With kind device, and only then: the id of the device to show, from the sandbox's devices.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
                   },
                   "view_only": {
                     "description": "true: the person watches, without mouse or keyboard. Default false.",
@@ -3289,7 +3296,7 @@
       "post": {
         "operationId": "liveViewSession",
         "summary": "Open a live view session",
-        "description": "What the live view page calls on each connect and reconnect: it trades the token of a live view link for the provider's viewer URL, to embed in an iframe. It takes no API key, the token is the permission; at most 30 a minute per link. Answers desktop_booting while the desktop starts.",
+        "description": "What the live view page calls on each connect and reconnect: it trades the token of a live view link for the provider's viewer URL, to embed in an iframe. It takes no API key, the token is the permission; at most 30 a minute per link. Answers desktop_booting while the desktop starts. For a device link it answers the device instead of embed_url, and the page reads the screen and sends input with the token.",
         "tags": [
           "Commands and files"
         ],
@@ -3317,7 +3324,7 @@
         },
         "responses": {
           "200": {
-            "description": "The provider's viewer to embed.",
+            "description": "The provider's viewer to embed, or the device to show.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3346,8 +3353,357 @@
               }
             }
           },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "409": {
             "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndesktop_booting: The sandbox's desktop is still starting: its live view opens once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/live-view/device/screen": {
+      "get": {
+        "operationId": "liveViewDeviceScreen",
+        "summary": "Get a live device's screen with a link",
+        "description": "What the live view page calls to show a device link's device: its current screen as an image (PNG), like Get a device's screen, with the link's token instead of an API key. At most 8 a second per sandbox; watching does not keep the sandbox from its idle timeout.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "x-live-view-token",
+            "in": "header",
+            "required": true,
+            "description": "The t= fragment of a live view link of kind device.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A screenshot of the device.",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/png"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/jpeg"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "live_view_link_invalid: The live view link is expired, changed or for another sandbox.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "feature_not_live: The feature is not open yet; your request for access was recorded.\nsandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/live-view/device/input": {
+      "post": {
+        "operationId": "liveViewDeviceInput",
+        "summary": "Use a live device with a link",
+        "description": "What the live view page calls when the person taps, swipes, types or presses a key on a device link's device: the same body as Tap, swipe, type or press a key on a device, with the link's token instead of an API key. Answers live_view_view_only on a view_only link. At most 10 a second per sandbox; each input keeps the sandbox from its idle timeout, as the agent's own would.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "x-live-view-token",
+            "in": "header",
+            "required": true,
+            "description": "The t= fragment of a live view link of kind device.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "tap"
+                      },
+                      "x": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "x",
+                      "y"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "swipe"
+                      },
+                      "x1": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "y1": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "x2": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "y2": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "x1",
+                      "y1",
+                      "x2",
+                      "y2"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "text"
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "text"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "key"
+                      },
+                      "key": {
+                        "type": "string",
+                        "enum": [
+                          "back",
+                          "home",
+                          "enter"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "key"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The input was sent to the device.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "live_view_link_invalid: The live view link is expired, changed or for another sandbox.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "live_view_view_only: The live view link only lets the person watch: it was made with view_only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "feature_not_live: The feature is not open yet; your request for access was recorded.\nsandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7456,7 +7812,8 @@
             "type": "string",
             "enum": [
               "desktop",
-              "browser"
+              "browser",
+              "device"
             ]
           },
           "view_only": {
@@ -7477,36 +7834,82 @@
         ]
       },
       "LiveViewSession": {
-        "type": "object",
-        "properties": {
-          "embed_url": {
-            "type": "string",
-            "description": "The provider's viewer, to embed in an iframe; it carries its own short-lived credential."
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "desktop",
-              "browser"
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "embed_url": {
+                "type": "string",
+                "description": "The provider's viewer, to embed in an iframe; it carries its own short-lived credential."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "desktop",
+                  "browser"
+                ]
+              },
+              "view_only": {
+                "type": "boolean"
+              },
+              "expires_in_s": {
+                "type": "integer",
+                "description": "Seconds left to open embed_url; a stream already open keeps playing."
+              },
+              "provider": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "embed_url",
+              "kind",
+              "view_only",
+              "expires_in_s",
+              "provider"
             ]
           },
-          "view_only": {
-            "type": "boolean"
-          },
-          "expires_in_s": {
-            "type": "integer",
-            "description": "Seconds left to open embed_url; a stream already open keeps playing."
-          },
-          "provider": {
-            "type": "string"
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "device"
+              },
+              "view_only": {
+                "type": "boolean"
+              },
+              "expires_in_s": {
+                "type": "integer",
+                "description": "Seconds left on the link: its screen and input routes refuse it after."
+              },
+              "provider": {
+                "type": "string"
+              },
+              "device": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "$ref": "#/components/schemas/DeviceKind"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind"
+                ],
+                "description": "The device the link shows."
+              }
+            },
+            "required": [
+              "kind",
+              "view_only",
+              "expires_in_s",
+              "provider",
+              "device"
+            ]
           }
-        },
-        "required": [
-          "embed_url",
-          "kind",
-          "view_only",
-          "expires_in_s",
-          "provider"
         ]
       },
       "KeyInfo": {
@@ -10506,6 +10909,7 @@
                   "builder_unavailable",
                   "desktop_booting",
                   "live_view_link_invalid",
+                  "live_view_view_only",
                   "too_many_sandboxes",
                   "too_many_workspaces",
                   "rate_limited",

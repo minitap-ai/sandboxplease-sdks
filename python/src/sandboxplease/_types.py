@@ -164,24 +164,6 @@ AnyExecOptions = ExecProviderOptions | dict[str, dict[str, Any]]
 LiveViewKind = Literal["desktop", "browser", "device"]
 
 
-class LiveViewDevice(TypedDict):
-    id: str
-    kind: DeviceKind
-
-
-class LiveViewLink(TypedDict):
-    """What ``sandbox.live_view()`` returns: the link to give a person."""
-
-    url: str
-    """The page to give a person: it shows the live view."""
-    kind: LiveViewKind
-    view_only: bool
-    expires_at: str
-    """When the link stops opening new sessions, an ISO 8601 date."""
-    device: NotRequired[LiveViewDevice]
-    """The device the link shows, when ``kind`` is ``"device"``."""
-
-
 class CustomSize(TypedDict):
     cpu: float
     memory_gb: float

@@ -1,4 +1,4 @@
-__all__ = ['APIConnectionError', 'AndroidBuildOptions', 'AsyncBuilds', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'Build', 'BuildError', 'BuildList', 'BuildPlatform', 'BuildStatus', 'Builder', 'BuilderPrice', 'Builds', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogBuilder', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKey', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'IosBuildOptions', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'LiveViewDevice', 'LiveViewKind', 'LiveViewLink', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteBuilderBilling', 'QuoteCandidate', 'QuoteDeviceBilling', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'Template', 'TemplateBilled', 'TemplateList', 'TemplatePrice', 'UpgradeRequiredError', 'VercelOptions']
+__all__ = ['APIConnectionError', 'AndroidBuildOptions', 'AsyncBuilds', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'Build', 'BuildError', 'BuildList', 'BuildPlatform', 'BuildStatus', 'Builder', 'BuilderPrice', 'Builds', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogBuilder', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKey', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'IosBuildOptions', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'LiveViewKind', 'LiveViewLink', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteBuilderBilling', 'QuoteCandidate', 'QuoteDeviceBilling', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'Template', 'TemplateBilled', 'TemplateList', 'TemplatePrice', 'UpgradeRequiredError', 'VercelOptions']
 class AsyncBuilds()
 def AsyncBuilds.__init__(self, http: _AsyncHttp, sandbox_id: str) -> None
 async def AsyncBuilds.cancel(self, build_id: str) -> Build
@@ -548,16 +548,7 @@ IosBuildOptions.expo_app_dir: str
 IosBuildOptions.project: str
 IosBuildOptions.scheme: str
 IosBuildOptions.workspace: str
-class LiveViewDevice(TypedDict)
-LiveViewDevice.id: str
-LiveViewDevice.kind: DeviceKind
 LiveViewKind = Literal['desktop', 'browser', 'device']
-class LiveViewLink(TypedDict)
-LiveViewLink.device: NotRequired[LiveViewDevice]
-LiveViewLink.expires_at: str
-LiveViewLink.kind: LiveViewKind
-LiveViewLink.url: str
-LiveViewLink.view_only: bool
 class ModalOptions(TypedDict)
 ModalOptions.blockNetwork: bool
 ModalOptions.encryptedPorts: list[int]
@@ -758,6 +749,11 @@ class LiveView(TypedDict)
 LiveView.kinds: list[Literal['desktop', 'browser']]
 LiveView.template: str | None
 LiveView.view_only: bool
+class LiveViewLink(TypedDict)
+LiveViewLink.expires_at: str
+LiveViewLink.kind: Literal['desktop', 'browser', 'device']
+LiveViewLink.url: str
+LiveViewLink.view_only: bool
 class MaxIdleCostAfterBuild(TypedDict)
 MaxIdleCostAfterBuild.android: float | None
 MaxIdleCostAfterBuild.ios: float | None

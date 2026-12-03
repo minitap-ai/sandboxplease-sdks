@@ -47,6 +47,19 @@ class NotSupportedItem(TypedDict):
     availability: Literal["not_supported"]
 
 
+class LiveViewLink(TypedDict):
+    url: str
+    """
+    The page to give a person: it shows the live view, the token is in its fragment.
+    """
+    kind: Literal["desktop", "browser", "device"]
+    view_only: bool
+    expires_at: str
+    """
+    When the link stops opening new sessions.
+    """
+
+
 Billing = Literal["credits", "byok"]
 """
 "credits": billed on your SandboxPlease balance; "byok": runs on your own provider key.
@@ -987,6 +1000,7 @@ __all__ = [
     "Gpu",
     "KeyInfo",
     "KillAllResult",
+    "LiveViewLink",
     "NetworkAllow",
     "NetworkPolicy",
     "Quote",

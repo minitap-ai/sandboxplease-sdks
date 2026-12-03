@@ -42,7 +42,6 @@ from ._types import (
     GpuRequest,
     IosBuildOptions,
     LiveViewKind,
-    LiveViewLink,
     ProviderPreferences,
 )
 from ._wire import (
@@ -54,6 +53,7 @@ from ._wire import (
     Gpu,
     KeyInfo,
     KillAllResult,
+    LiveViewLink,
     NetworkPolicy,
     Quote,
     Region,
