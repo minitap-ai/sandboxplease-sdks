@@ -9793,13 +9793,18 @@
                     "higher",
                     "lower"
                   ]
+                },
+                "version": {
+                  "type": "integer",
+                  "description": "What the metric measures changed with each version; figures count only this one."
                 }
               },
               "required": [
                 "id",
                 "label",
                 "unit",
-                "better"
+                "better",
+                "version"
               ]
             }
           },
@@ -9821,15 +9826,29 @@
                   "higher",
                   "lower"
                 ]
+              },
+              "version": {
+                "type": "integer"
               }
             },
             "required": [
               "id",
               "label",
               "unit",
-              "better"
+              "better",
+              "version"
             ],
             "description": "The per-run cold start plus first command, published in results like any metric."
+          },
+          "metric_versions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "The current version of every metric: samples of an earlier version enter no figure."
           },
           "workload": {
             "type": "object",
@@ -9901,8 +9920,10 @@
                     "byok_only",
                     "size_byok_only",
                     "failing",
-                    "measuring"
-                  ]
+                    "measuring",
+                    "burst"
+                  ],
+                  "description": "burst: enough runs, but taken in a short burst; ranked once they are spread over a day."
                 },
                 "ok": {
                   "type": "integer"
@@ -9942,7 +9963,8 @@
                     "size_byok_only",
                     "failing",
                     "measuring",
-                    "no_price"
+                    "no_price",
+                    "burst"
                   ]
                 },
                 "samples": {
@@ -9952,6 +9974,10 @@
                 "failed": {
                   "type": "integer",
                   "description": "Latest successful runs in a row where this metric alone failed."
+                },
+                "p50": {
+                  "description": "The median of a figure shown unranked: its runs were one burst.",
+                  "type": "number"
                 },
                 "detail": {
                   "description": "What the failures say, in SandboxPlease's words.",
@@ -10118,6 +10144,7 @@
           "sizes",
           "metrics",
           "first_command",
+          "metric_versions",
           "workload",
           "method",
           "outcomes",
@@ -10164,13 +10191,17 @@
                   "higher",
                   "lower"
                 ]
+              },
+              "version": {
+                "type": "integer"
               }
             },
             "required": [
               "id",
               "label",
               "unit",
-              "better"
+              "better",
+              "version"
             ]
           },
           "size": {
@@ -10203,9 +10234,10 @@
                       "size_byok_only",
                       "failing",
                       "measuring",
+                      "burst",
                       "flush_not_honoured"
                     ],
-                    "description": "flush_not_honoured: most runs in the window reported a flush done without writing to disk."
+                    "description": "flush_not_honoured: most runs in the window reported a flush done without writing to disk. burst: enough runs, taken in a short burst."
                   },
                   "text": {
                     "type": "string"
