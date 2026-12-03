@@ -325,6 +325,114 @@ def test_asks_for_mobile_devices_and_names_the_beta_gate(monkeypatch: pytest.Mon
     assert gated.value.coming_soon == ["android_tv"]
 
 
+PHONE = {"id": "dev_1", "kind": "android_phone", "os_version": "15"}
+PNG = b"\x89PNG\r\n"
+BOOTING = {"error": {"code": "device_booting", "message": "The device is still booting"}}
+
+
+def _device_server(*answers: httpx.Response) -> tuple[httpx.MockTransport, list[httpx.Request]]:
+    requests: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/sandboxes":
+            return httpx.Response(201, json={"id": "sbx_1", "provider": "minisandbox", "devices": [PHONE]})
+        requests.append(request)
+        return answers[min(len(requests), len(answers)) - 1]
+
+    return httpx.MockTransport(handle), requests
+
+
+def test_attached_devices_stay_a_list(monkeypatch: pytest.MonkeyPatch):
+    transport, _ = _device_server()
+    sbx = _client(transport, monkeypatch).sandboxes.create()
+
+    assert isinstance(sbx.devices, list)
+    assert sbx.devices == [PHONE]
+    assert [d["kind"] for d in sbx.devices] == ["android_phone"]
+    assert json.dumps(sbx.devices) == json.dumps([PHONE])
+
+
+def test_takes_a_device_screenshot_as_image_bytes(monkeypatch: pytest.MonkeyPatch):
+    transport, requests = _device_server(httpx.Response(200, content=PNG, headers={"content-type": "image/png"}))
+    sbx = _client(transport, monkeypatch).sandboxes.create()
+
+    assert sbx.devices.screenshot("dev_1") == PNG
+    assert [(r.method, r.url.path) for r in requests] == [("GET", "/v1/sandboxes/sbx_1/devices/dev_1/screen")]
+
+
+def test_sends_taps_swipes_text_and_keys_as_one_input_each(monkeypatch: pytest.MonkeyPatch):
+    transport, requests = _device_server(httpx.Response(200, json={"ok": True}))
+    sbx = _client(transport, monkeypatch).sandboxes.create()
+
+    sbx.devices.tap("dev_1", 540, 1200)
+    sbx.devices.swipe("dev_1", 540, 1800, 540, 400)
+    sbx.devices.type("dev_1", "hello")
+    sbx.devices.key("dev_1", "home")
+
+    assert {(r.method, r.url.path) for r in requests} == {("POST", "/v1/sandboxes/sbx_1/devices/dev_1/input")}
+    assert [json.loads(r.content) for r in requests] == [
+        {"type": "tap", "x": 540, "y": 1200},
+        {"type": "swipe", "x1": 540, "y1": 1800, "x2": 540, "y2": 400},
+        {"type": "text", "text": "hello"},
+        {"type": "key", "key": "home"},
+    ]
+
+
+def test_waits_for_a_booting_device_then_answers(monkeypatch: pytest.MonkeyPatch):
+    booting = httpx.Response(409, json=BOOTING)
+    transport, requests = _device_server(booting, booting, httpx.Response(200, content=PNG))
+    sbx = _client(transport, monkeypatch).sandboxes.create()
+
+    assert sbx.devices.screenshot("dev_1") == PNG
+    assert len(requests) == 3
+
+
+def test_gives_up_on_a_device_still_booting_after_device_boot_timeout(monkeypatch: pytest.MonkeyPatch):
+    slept: list[float] = []
+    monkeypatch.setattr("sandboxplease._client.time.sleep", slept.append)
+    transport, requests = _device_server(httpx.Response(409, json=BOOTING))
+    sp = SandboxPlease("sp-test", base_url="http://api.test", device_boot_timeout=5)
+    sp._client._transport = transport  # pyright: ignore[reportPrivateUsage]
+    sbx = sp.sandboxes.create()
+
+    with pytest.raises(SandboxPleaseError) as raised:
+        sbx.devices.tap("dev_1", 1, 2)
+
+    assert (raised.value.status, raised.value.code) == (409, "device_booting")
+    assert sum(slept) == 5
+    assert len(requests) == len(slept) + 1
+
+
+def test_device_calls_do_not_wait_on_other_errors(monkeypatch: pytest.MonkeyPatch):
+    transport, requests = _device_server(httpx.Response(404, json={"error": {"code": "not_found", "message": "x"}}))
+    sbx = _client(transport, monkeypatch).sandboxes.create()
+
+    with pytest.raises(NotFoundError):
+        sbx.devices.key("dev_9", "back")
+    assert len(requests) == 1
+
+
+@pytest.mark.anyio
+async def test_async_client_drives_a_device_once_it_has_booted(monkeypatch: pytest.MonkeyPatch):
+    async def no_sleep(_: float) -> None:
+        pass
+
+    monkeypatch.setattr("sandboxplease._async_client.asyncio.sleep", no_sleep)
+    booting = httpx.Response(409, json=BOOTING)
+    transport, requests = _device_server(
+        booting, httpx.Response(200, content=PNG), httpx.Response(200, json={"ok": True})
+    )
+    async with AsyncSandboxPlease("sp-test", base_url="http://api.test") as sp:
+        sp._client._transport = transport  # pyright: ignore[reportPrivateUsage]
+        sbx = await sp.sandboxes.create()
+        assert sbx.devices == [PHONE]
+        assert await sbx.devices.screenshot("dev_1") == PNG
+        await sbx.devices.swipe("dev_1", 1, 2, 3, 4)
+
+    assert [r.url.path.rsplit("/", 1)[1] for r in requests] == ["screen", "screen", "input"]
+    assert json.loads(requests[2].content) == {"type": "swipe", "x1": 1, "y1": 2, "x2": 3, "y2": 4}
+
+
 def test_locks_the_network_down_and_lists_providers_that_cannot(monkeypatch: pytest.MonkeyPatch):
     bodies: list[dict[str, object]] = []
     skipped = [{"provider": "sprites", "reason": "network_policy_unsupported"}]

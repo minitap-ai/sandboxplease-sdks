@@ -3,13 +3,14 @@ from __future__ import annotations
 import asyncio
 import time
 import uuid
+from collections.abc import Awaitable, Callable
 from types import TracebackType
 from typing import Any, cast, overload
 from urllib.parse import quote
 
 import httpx
 
-from ._errors import surface, surface_async
+from ._errors import SandboxPleaseError, surface, surface_async
 from ._shared import (
     BUILD_CREATE_TIMEOUT,
     BUILD_ENDED,
@@ -17,6 +18,7 @@ from ._shared import (
     ExecCollector,
     OutputCallback,
     backoff_delay,
+    boot_delay,
     build_body,
     build_wait_timeout,
     connection_error,
@@ -34,6 +36,7 @@ from ._types import (
     BuildList,
     BuildPlatform,
     CustomSize,
+    DeviceKey,
     DeviceRequest,
     ExecResult,
     GpuRequest,
@@ -60,9 +63,10 @@ from ._wire import (
 
 
 class _AsyncHttp:
-    def __init__(self, client: httpx.AsyncClient, max_retries: int) -> None:
+    def __init__(self, client: httpx.AsyncClient, max_retries: int, device_boot_timeout: float) -> None:
         self.client = client
         self.max_retries = max_retries
+        self.device_boot_timeout = device_boot_timeout
 
     async def request(self, method: str, path: str, *, retry: bool = False, **kwargs: Any) -> httpx.Response:
         retries = self.max_retries if retry else 0
@@ -191,6 +195,63 @@ class AsyncBuilds:
             await asyncio.sleep(interval)
 
 
+class AsyncDevices(list[Device]):
+    """The devices attached to a sandbox, as a list, with calls that drive one live.
+
+    Coordinates are pixels of the device's screenshot. While a device is still booting, each call retries until the
+    client's ``device_boot_timeout``, then raises the ``device_booting`` error.
+    """
+
+    def __init__(self, http: _AsyncHttp, sandbox_id: str, devices: list[Device]) -> None:
+        super().__init__(devices)
+        self._http = http
+        self._path = f"/v1/sandboxes/{sandbox_id}/devices"
+
+    @surface_async
+    async def screenshot(self, device_id: str) -> bytes:
+        """The device's current screen as image bytes (PNG)."""
+        path = f"{self._path}/{quote(device_id, safe='')}/screen"
+        return (await self._when_booted(lambda: self._http.request("GET", path, retry=True))).content
+
+    @surface_async
+    async def tap(self, device_id: str, x: float, y: float) -> None:
+        """Tap at (``x``, ``y``)."""
+        await self._input(device_id, {"type": "tap", "x": x, "y": y})
+
+    @surface_async
+    async def swipe(self, device_id: str, x1: float, y1: float, x2: float, y2: float) -> None:
+        """Swipe from (``x1``, ``y1``) to (``x2``, ``y2``)."""
+        await self._input(device_id, {"type": "swipe", "x1": x1, "y1": y1, "x2": x2, "y2": y2})
+
+    @surface_async
+    async def type(self, device_id: str, text: str) -> None:
+        """Type ``text`` (1 to 1000 characters) into the focused field."""
+        await self._input(device_id, {"type": "text", "text": text})
+
+    @surface_async
+    async def key(self, device_id: str, key: DeviceKey) -> None:
+        """Press a key. ``"back"`` exists on Android only."""
+        await self._input(device_id, {"type": "key", "key": key})
+
+    async def _input(self, device_id: str, body: dict[str, Any]) -> None:
+        path = f"{self._path}/{quote(device_id, safe='')}/input"
+        await self._when_booted(lambda: self._http.request("POST", path, json=body))
+
+    async def _when_booted(self, request: Callable[[], Awaitable[httpx.Response]]) -> httpx.Response:
+        waited = 0.0
+        attempt = 0
+        while True:
+            try:
+                return await request()
+            except SandboxPleaseError as e:
+                delay = boot_delay(e, attempt, waited, self._http.device_boot_timeout)
+                if not delay:
+                    raise
+                await asyncio.sleep(delay)
+                waited += delay
+                attempt += 1
+
+
 class AsyncSandbox:
     """A running sandbox. Use it as an async context manager to kill it automatically."""
 
@@ -214,9 +275,14 @@ class AsyncSandbox:
         return cast(Fallback, fallback) if isinstance(fallback, dict) else None
 
     @property
-    def devices(self) -> list[Device]:
-        """Mobile devices attached at create, empty when none were asked."""
-        return self.info.get("devices") or []
+    def devices(self) -> AsyncDevices:
+        """Mobile devices attached at create, empty when none were asked: a list of them that also takes screenshots
+        and sends taps, swipes, text and keys. A pause releases them; a resume boots new ones of the same kinds.
+
+        >>> png = await sbx.devices.screenshot("dev_1")
+        >>> await sbx.devices.tap("dev_1", 540, 1200)
+        """
+        return AsyncDevices(self._http, self.id, self.info.get("devices") or [])
 
     @property
     def region(self) -> Region | None:
@@ -516,6 +582,7 @@ class AsyncSandboxPlease:
 
     ``base_url`` defaults to ``SANDBOXPLEASE_BASE_URL``, then https://api.sandboxplease.com. ``timeout`` is in
     seconds per request; safe requests retry ``max_retries`` times on 429, 5xx and network errors.
+    ``device_boot_timeout`` is the seconds ``sandbox.devices`` calls wait for a device still booting.
     """
 
     @surface
@@ -526,12 +593,13 @@ class AsyncSandboxPlease:
         base_url: str | None = None,
         timeout: float = 60.0,
         max_retries: int = 2,
+        device_boot_timeout: float = 60.0,
     ) -> None:
         key, url = resolve_config(api_key, base_url)
         self._client = httpx.AsyncClient(
             base_url=url, headers={"authorization": f"Bearer {key}", "user-agent": USER_AGENT}, timeout=timeout
         )
-        self._http = _AsyncHttp(self._client, max_retries)
+        self._http = _AsyncHttp(self._client, max_retries, device_boot_timeout)
         self.sandboxes = AsyncSandboxes(self._http)
         self.snapshots = AsyncSnapshots(self._http)
         self.templates = AsyncTemplates(self._http)

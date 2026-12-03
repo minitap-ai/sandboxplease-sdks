@@ -142,6 +142,25 @@ await using sbx = await sp.sandboxes.create({ devices: [{ kind: "android_phone",
 console.log(sbx.provider, sbx.devices); // minisandbox [{ id, kind: "android_phone", os_version: "15" }]
 ```
 
+`sbx.devices` is still an array of the attached devices, and it also drives one from your own code: take a
+screenshot (PNG bytes), then tap, swipe, type or press a key. Coordinates are pixels of the screenshot.
+
+```ts
+await using sbx = await sp.sandboxes.create({ devices: [{ kind: "android_phone" }] });
+const phone = sbx.devices[0]?.id; // absent while the sandbox is paused
+if (phone) {
+  const png = await sbx.devices.screenshot(phone); // Uint8Array, e.g. for fs.writeFile("screen.png", png)
+  await sbx.devices.tap(phone, 540, 1200);
+  await sbx.devices.swipe(phone, 540, 1800, 540, 400);
+  await sbx.devices.type(phone, "hello"); // 1 to 1000 characters
+  await sbx.devices.key(phone, "enter"); // "back" (Android only), "home" or "enter"
+}
+```
+
+A device answers once it has booted: until then each call retries for up to `deviceBootTimeout` (60 s by default),
+then throws the API's error with code `device_booting`. Inputs are not retried on other errors, so a tap never lands
+twice.
+
 Asking for a coming-soon kind throws `FeatureNotLiveError` and records your interest. Pausing
 the sandbox releases its devices and stops their billing; resuming boots new devices of the same kinds, so reinstall
 the app after a resume. Guide: https://sandboxplease.com/docs/mobile-devices
@@ -213,11 +232,12 @@ new SandboxPlease({
   baseURL: "https://api.sandboxplease.com", // default: SANDBOXPLEASE_BASE_URL, then this
   timeout: 60_000, // ms per request
   maxRetries: 2, // on 429, 5xx and network errors, with exponential backoff
+  deviceBootTimeout: 60_000, // ms sbx.devices calls wait for a device still booting
 });
 ```
 
 Reads, kills, file writes and `sandboxes.create` are retried; `create` sends an `Idempotency-Key`, so a retry never
-starts a second sandbox. `exec`, `pause`, `resume` and `snapshot` are not retried.
+starts a second sandbox. `exec`, `pause`, `resume`, `snapshot` and device inputs are not retried.
 
 ## Development
 

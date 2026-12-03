@@ -291,6 +291,87 @@ describe("mobile devices", () => {
     expect(err).toBeInstanceOf(RateLimitError);
     expect(err).toMatchObject({ limit: 10, inUse: 9, requested: 3 });
   });
+
+  const phone = { id: "dev_1", kind: "android_phone", os_version: "15" };
+  const booting = json(409, { error: { code: "device_booting", message: "The device is still booting" } });
+  const png = () =>
+    new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), { headers: { "content-type": "image/png" } });
+
+  it("keeps the attached devices an array", async () => {
+    const sbx = await client(fakeFetch(json(201, { ...sandbox, devices: [phone] })).fetch).sandboxes.create();
+
+    expect(Array.isArray(sbx.devices)).toBe(true);
+    expect([...sbx.devices]).toEqual([phone]);
+    expect(sbx.devices[0]?.id).toBe("dev_1");
+    expect(sbx.devices.map((d) => d.kind)).toEqual(["android_phone"]);
+    expect(JSON.stringify(sbx.devices)).toBe(JSON.stringify([phone]));
+  });
+
+  it("takes a screenshot as image bytes", async () => {
+    const { fetch, calls } = fakeFetch(json(201, { ...sandbox, devices: [phone] }), png);
+    const sbx = await client(fetch).sandboxes.create();
+
+    const shot = await sbx.devices.screenshot("dev_1");
+
+    expect(shot).toEqual(new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
+    expect(calls[1]!.url).toBe("http://api.test/v1/sandboxes/sbx_1/devices/dev_1/screen");
+    expect(calls[1]!.init.method).toBe("GET");
+  });
+
+  it("sends taps, swipes, text and keys as one input each", async () => {
+    const ok = json(200, { ok: true });
+    const { fetch, calls } = fakeFetch(json(201, { ...sandbox, devices: [phone] }), ok);
+    const sbx = await client(fetch).sandboxes.create();
+
+    await sbx.devices.tap("dev_1", 540, 1200);
+    await sbx.devices.swipe("dev_1", 540, 1800, 540, 400);
+    await sbx.devices.type("dev_1", "hello");
+    await sbx.devices.key("dev_1", "home");
+
+    const inputs = calls.slice(1);
+    expect(inputs.map((c) => [c.init.method, c.url])).toEqual(
+      Array(4).fill(["POST", "http://api.test/v1/sandboxes/sbx_1/devices/dev_1/input"]),
+    );
+    expect(inputs.map((c) => JSON.parse(c.init.body as string))).toEqual([
+      { type: "tap", x: 540, y: 1200 },
+      { type: "swipe", x1: 540, y1: 1800, x2: 540, y2: 400 },
+      { type: "text", text: "hello" },
+      { type: "key", key: "home" },
+    ]);
+  });
+
+  it("waits for a booting device, then answers", async () => {
+    const { fetch, calls } = fakeFetch(json(201, { ...sandbox, devices: [phone] }), booting, booting, png);
+    const sbx = await client(fetch).sandboxes.create();
+    vi.useFakeTimers();
+
+    const shot = sbx.devices.screenshot("dev_1");
+    await vi.runAllTimersAsync();
+
+    expect(await shot).toHaveLength(4);
+    expect(calls).toHaveLength(4);
+  });
+
+  it("gives up on a device still booting after deviceBootTimeout", async () => {
+    const { fetch, calls } = fakeFetch(json(201, { ...sandbox, devices: [phone] }), booting);
+    const sp = new SandboxPlease({ apiKey: "sp-test", baseURL: "http://api.test", fetch, deviceBootTimeout: 5000 });
+    const sbx = await sp.sandboxes.create();
+    vi.useFakeTimers();
+
+    const tap = sbx.devices.tap("dev_1", 1, 2).catch((e: unknown) => e);
+    await vi.runAllTimersAsync();
+
+    expect(await tap).toMatchObject({ status: 409, code: "device_booting" });
+    expect(calls).toHaveLength(1 + 5);
+  });
+
+  it("does not wait on other errors", async () => {
+    const { fetch, calls } = fakeFetch(json(201, sandbox), json(404, { error: { code: "not_found", message: "x" } }));
+    const sbx = await client(fetch).sandboxes.create();
+
+    await expect(sbx.devices.key("dev_9", "back")).rejects.toBeInstanceOf(NotFoundError);
+    expect(calls).toHaveLength(2);
+  });
 });
 
 describe("network", () => {

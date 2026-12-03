@@ -1,6 +1,7 @@
 export {
   type Builds,
   DEFAULT_BASE_URL,
+  type Devices,
   type Files,
   type Ports,
   Sandbox,

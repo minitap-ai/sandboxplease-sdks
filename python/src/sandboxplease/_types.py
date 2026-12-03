@@ -16,6 +16,10 @@ Feature = Literal["pause", "ports", "fork", "snapshot", "custom_image", "mobile_
 ``internet`` and ``registries`` are measured daily: open internet, or at least PyPI and npm."""
 
 
+DeviceKey = Literal["back", "home", "enter"]
+"""A key ``sandbox.devices.key()`` presses. ``"back"`` exists on Android only."""
+
+
 class ProviderPreferences(TypedDict, total=False):
     """How the router picks and falls back between providers.
 

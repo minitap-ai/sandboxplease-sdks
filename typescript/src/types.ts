@@ -20,6 +20,9 @@ export type Feature =
   | "internet"
   | "registries";
 
+/** A key `sandbox.devices.key()` presses. `"back"` exists on Android only. */
+export type DeviceKey = "back" | "home" | "enter";
+
 export interface ProviderPreferences {
   /** Providers to try first, in this order. */
   order?: string[];

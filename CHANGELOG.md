@@ -11,6 +11,10 @@ the new version.
   installs it on its device; `get`, `list` (builds and builders with their price and cost), `logs`, `cancel` and
   `wait`, which polls until the build ended and throws `wait_timeout` without cancelling it. `feature_not_supported`
   is an `InvalidRequestError`.
+- `sandbox.devices` drives a device live: `screenshot(id)` returns the screen as PNG bytes, and `tap`, `swipe`, `type`
+  and `key` send one input each. It is still an array (TypeScript) or a list (Python) of the attached devices. While
+  a device boots, each call waits up to `deviceBootTimeout` / `device_boot_timeout` (60 s) before raising
+  `device_booting`.
 - Catalog providers carry `docs_url`, `pricing_url` and `status_page` links.
 - miniSandbox is now called onshore.sh; the provider id stays `minisandbox` (`onshore` is accepted as an alias by
   the API).
