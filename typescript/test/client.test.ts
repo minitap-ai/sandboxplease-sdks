@@ -408,6 +408,37 @@ describe("templates", () => {
   });
 });
 
+describe("live view", () => {
+  const link = {
+    url: "https://sandboxplease.com/live/sbx_1#t=abc",
+    kind: "browser",
+    view_only: true,
+    expires_at: "2026-12-03T13:00:00.000Z",
+  };
+
+  it("asks for a link with the kind and view-only flag and returns it", async () => {
+    const { fetch, calls } = fakeFetch(json(201, sandbox), json(200, link));
+    const sbx = await client(fetch).sandboxes.create();
+    expect(await sbx.liveView({ kind: "browser", viewOnly: true })).toEqual(link);
+    expect(`${calls[1]!.init.method} ${calls[1]!.url}`).toBe("POST http://api.test/v1/sandboxes/sbx_1/live-view");
+    expect(JSON.parse(calls[1]!.init.body as string)).toEqual({ kind: "browser", view_only: true });
+  });
+
+  it("leaves the defaults to the API", async () => {
+    const { fetch, calls } = fakeFetch(json(201, sandbox), json(200, { ...link, kind: "desktop", view_only: false }));
+    const sbx = await client(fetch).sandboxes.create();
+    expect((await sbx.liveView()).kind).toBe("desktop");
+    expect(JSON.parse(calls[1]!.init.body as string)).toEqual({});
+  });
+
+  it("surfaces a sandbox without a desktop as an error with the API's hint", async () => {
+    const error = { code: "unsupported", message: "e2b has no live view", hint: "Create the sandbox with ..." };
+    const { fetch } = fakeFetch(json(201, sandbox), json(400, { error }));
+    const sbx = await client(fetch).sandboxes.create();
+    await expect(sbx.liveView()).rejects.toMatchObject({ status: 400, code: "unsupported", hint: error.hint });
+  });
+});
+
 describe("snapshots", () => {
   const snapshot = { id: "snap_1", sandbox_id: "sbx_1", provider: "e2b", kind: "fork", status: "ready" };
 

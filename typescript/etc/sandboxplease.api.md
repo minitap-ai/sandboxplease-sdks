@@ -1005,6 +1005,22 @@ export interface ListTemplatesParams {
 }
 
 // @public
+export interface LiveViewLink {
+    expires_at: string;
+    // (undocumented)
+    kind: "desktop" | "browser";
+    url: string;
+    // (undocumented)
+    view_only: boolean;
+}
+
+// @public (undocumented)
+export interface LiveViewParams {
+    kind?: "desktop" | "browser";
+    viewOnly?: boolean;
+}
+
+// @public
 export interface ModalOptions extends CommonProviderOptions {
     // (undocumented)
     blockNetwork?: boolean;
@@ -1290,6 +1306,7 @@ export class Sandbox {
     // (undocumented)
     info: SandboxInfo;
     kill(): Promise<void>;
+    liveView(params?: LiveViewParams): Promise<LiveViewLink>;
     get network(): NetworkPolicy;
     pause(): Promise<void>;
     // (undocumented)

@@ -113,6 +113,23 @@ export interface ListTemplatesParams {
   provider?: string;
 }
 
+export interface LiveViewParams {
+  /** `"desktop"` (the default) or `"browser"`: only the browser window. */
+  kind?: "desktop" | "browser";
+  /** The person watches without mouse or keyboard. Default `false`. */
+  viewOnly?: boolean;
+}
+
+/** What {@link Sandbox.liveView} returns: the link to give a person. */
+export interface LiveViewLink {
+  /** The page to give a person: it shows the live view. */
+  url: string;
+  kind: "desktop" | "browser";
+  view_only: boolean;
+  /** When the link stops opening new sessions, an ISO 8601 date. */
+  expires_at: string;
+}
+
 export interface KillAllParams {
   /** Only this provider's sandboxes, e.g. `"e2b"`. */
   provider?: string;
