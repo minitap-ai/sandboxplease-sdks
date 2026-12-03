@@ -1,4 +1,4 @@
-from gen_capabilities import add_changelog_entry, capability_ids, changelog_entry, render_ts
+from gen_capabilities import add_changelog_entry, capability_ids, changelog_entry, render_py, render_ts, shape
 
 CATALOG = {
     "groups": [{"id": "lifecycle"}],
@@ -24,3 +24,21 @@ def test_entry_goes_first_under_unreleased_whether_or_not_it_has_entries():
 
     assert add_changelog_entry(with_entries, "new") == "# Changelog\n\n## Unreleased\n\n- new\n- older\n\n## 0.1.0\n"
     assert add_changelog_entry(empty, "new") == "# Changelog\n\n## Unreleased\n\n- new\n\n## 0.1.0\n\n- shipped\n"
+
+
+def reworded(catalog: dict) -> dict:
+    caps = [{**c, "description": c["description"] + " Reworded."} for c in catalog["capabilities"]]
+    return {**catalog, "capabilities": caps}
+
+
+def with_enum(values: list[str]) -> dict:
+    gpu = {"id": "gpu", "kind": "enum", "values": values, "label": "GPU", "description": "Cards."}
+    return {**CATALOG, "capabilities": [*CATALOG["capabilities"], gpu]}
+
+
+def test_reworded_descriptions_keep_the_shape_and_new_values_change_it():
+    for render in (render_ts, render_py):
+        assert render(reworded(CATALOG)) != render(CATALOG)
+        assert shape(render(reworded(CATALOG))) == shape(render(CATALOG))
+        assert shape(render(with_enum(["T4", "L4"]))) != shape(render(with_enum(["T4"])))
+        assert shape(render(CATALOG)) != shape(render(with_enum(["T4"])))
