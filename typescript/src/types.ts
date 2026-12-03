@@ -1,6 +1,6 @@
 import type { CapabilityRequirements, RequireName } from "./capabilities.js";
 import type { ExecProviderOptions, ProviderOptions } from "./provider-options.js";
-import type { DeviceKind, NetworkPolicy, Region, SizeName } from "./wire.js";
+import type { DeviceKind, LiveViewLink, NetworkPolicy, Region, SizeName } from "./wire.js";
 
 export type * from "./capabilities.js";
 export type * from "./provider-options.js";
@@ -114,7 +114,7 @@ export interface ListTemplatesParams {
 }
 
 /** What a live view shows: the whole desktop, only the browser window, or one of the sandbox's mobile devices. */
-export type LiveViewKind = "desktop" | "browser" | "device";
+export type LiveViewKind = LiveViewLink["kind"];
 
 export interface LiveViewParams {
   /**
@@ -126,18 +126,6 @@ export interface LiveViewParams {
   viewOnly?: boolean;
   /** The id of a device attached to the sandbox, from `sbx.devices`: the link shows that device. */
   deviceId?: string;
-}
-
-/** What {@link Sandbox.liveView} returns: the link to give a person. */
-export interface LiveViewLink {
-  /** The page to give a person: it shows the live view. */
-  url: string;
-  kind: LiveViewKind;
-  view_only: boolean;
-  /** When the link stops opening new sessions, an ISO 8601 date. */
-  expires_at: string;
-  /** The device the link shows, when `kind` is `"device"`. */
-  device?: { id: string; kind: DeviceKind };
 }
 
 export interface KillAllParams {

@@ -528,7 +528,7 @@ def test_asks_for_a_live_view_link_and_returns_it(monkeypatch: pytest.MonkeyPatc
     ]
 
 
-DEVICE_LIVE_VIEW = {**LIVE_VIEW, "kind": "device", "device": {"id": "dev_1", "kind": "android_phone"}}
+DEVICE_LIVE_VIEW = {**LIVE_VIEW, "kind": "device"}
 
 
 def test_asks_for_a_device_live_view_with_its_id(monkeypatch: pytest.MonkeyPatch):
@@ -542,7 +542,7 @@ def test_asks_for_a_device_live_view_with_its_id(monkeypatch: pytest.MonkeyPatch
 
     sbx = _client(httpx.MockTransport(handle), monkeypatch).sandboxes.create()
     assert sbx.live_view(kind="device", device_id="dev_1", view_only=True) == DEVICE_LIVE_VIEW
-    assert sbx.live_view(device_id="dev_1").get("device") == {"id": "dev_1", "kind": "android_phone"}
+    assert sbx.live_view(device_id="dev_1")["kind"] == "device"
     assert [json.loads(r.content) for r in requests[1:]] == [
         {"kind": "device", "view_only": True, "device_id": "dev_1"},
         {"kind": "device", "view_only": False, "device_id": "dev_1"},

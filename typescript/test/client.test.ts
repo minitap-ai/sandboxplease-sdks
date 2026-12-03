@@ -431,13 +431,13 @@ describe("live view", () => {
     expect(JSON.parse(calls[1]!.init.body as string)).toEqual({});
   });
 
-  it("asks for a device's live view with its id and returns the device", async () => {
-    const device = { ...link, kind: "device", view_only: false, device: { id: "dev_1", kind: "android_phone" } };
+  it("asks for a device's live view with its id", async () => {
+    const device = { ...link, kind: "device", view_only: false };
     const { fetch, calls } = fakeFetch(json(201, sandbox), json(200, device), json(200, device));
     const sbx = await client(fetch).sandboxes.create();
     expect(await sbx.liveView({ kind: "device", deviceId: "dev_1", viewOnly: false })).toEqual(device);
     expect(JSON.parse(calls[1]!.init.body as string)).toEqual({ kind: "device", view_only: false, device_id: "dev_1" });
-    expect((await sbx.liveView({ deviceId: "dev_1" })).device).toEqual(device.device);
+    expect((await sbx.liveView({ deviceId: "dev_1" })).kind).toBe("device");
     expect(JSON.parse(calls[2]!.init.body as string)).toEqual({ kind: "device", device_id: "dev_1" });
   });
 

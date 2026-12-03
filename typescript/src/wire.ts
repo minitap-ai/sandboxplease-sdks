@@ -612,3 +612,12 @@ export interface TemplateList {
   data: Template[];
   providers: ProviderTemplates[];
 }
+
+export interface LiveViewLink {
+  /** The page to give a person: it shows the live view, the token is in its fragment. */
+  url: string;
+  kind: "desktop" | "browser" | "device";
+  view_only: boolean;
+  /** When the link stops opening new sessions. */
+  expires_at: string;
+}

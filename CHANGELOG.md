@@ -20,8 +20,8 @@ the new version.
   person opens in their web browser to watch and control the sandbox's desktop, or only its browser, for an hour.
 - Live view of a mobile device: `sandbox.liveView({ deviceId })` / `sandbox.live_view(device_id=...)` returns a link
   that shows one of the sandbox's devices; the person taps, swipes and types on it unless view-only. `kind` takes
-  `"device"` and defaults to it when a device id is given; the link carries the `device` it shows. Python:
-  `live_view()` without `kind` sends `"desktop"` as before.
+  `"device"` and defaults to it when a device id is given. Python: `live_view()` without `kind` sends `"desktop"` as
+  before. `LiveViewLink` is now generated from the API's OpenAPI spec.
 - Catalog providers carry `docs_url`, `pricing_url` and `status_page` links.
 - miniSandbox is now called onshore.sh; the provider id stays `minisandbox` (`onshore` is accepted as an alias by
   the API).

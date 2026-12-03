@@ -46,6 +46,7 @@ const EXPORTED = {
   Template: "Template",
   ProviderTemplates: "ProviderTemplates",
   TemplateList: "TemplateList",
+  LiveViewLink: "LiveViewLink",
 };
 // Written out where they are used rather than exported.
 const INLINED = new Set([
