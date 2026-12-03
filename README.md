@@ -76,8 +76,8 @@ The sandbox starts on the best provider for the job and is killed when the block
 | [`examples/`](examples) | Tool loops for OpenAI, Anthropic, the Claude Agent SDK, the Vercel AI SDK, LangChain and OpenAI Agents |
 | [`mcp/`](mcp) | A stdio bridge to the SandboxPlease MCP server, for MCP clients that only speak stdio |
 
-Both SDKs cover the same API: create with routing and fallbacks, exec with streaming, files, ports, pause and resume,
-snapshots and parallel copies, provider options, the catalog, and errors that say what to do next.
+Both SDKs cover the same API: create with routing and fallbacks, exec with streaming, files, ports, live view, pause and
+resume, snapshots and parallel copies, provider options, the catalog, and errors that say what to do next.
 
 ## Contributing
 
