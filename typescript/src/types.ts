@@ -113,21 +113,31 @@ export interface ListTemplatesParams {
   provider?: string;
 }
 
+/** What a live view shows: the whole desktop, only the browser window, or one of the sandbox's mobile devices. */
+export type LiveViewKind = "desktop" | "browser" | "device";
+
 export interface LiveViewParams {
-  /** `"desktop"` (the default) or `"browser"`: only the browser window. */
-  kind?: "desktop" | "browser";
-  /** The person watches without mouse or keyboard. Default `false`. */
+  /**
+   * `"desktop"` (the default), `"browser"`: only the browser window, or `"device"`: the phone or tablet `deviceId`
+   * names. `"device"` is the default when `deviceId` is given.
+   */
+  kind?: LiveViewKind;
+  /** The person watches without mouse, keyboard, tap or swipe. Default `false`. */
   viewOnly?: boolean;
+  /** The id of a device attached to the sandbox, from `sbx.devices`: the link shows that device. */
+  deviceId?: string;
 }
 
 /** What {@link Sandbox.liveView} returns: the link to give a person. */
 export interface LiveViewLink {
   /** The page to give a person: it shows the live view. */
   url: string;
-  kind: "desktop" | "browser";
+  kind: LiveViewKind;
   view_only: boolean;
   /** When the link stops opening new sessions, an ISO 8601 date. */
   expires_at: string;
+  /** The device the link shows, when `kind` is `"device"`. */
+  device?: { id: string; kind: DeviceKind };
 }
 
 export interface KillAllParams {

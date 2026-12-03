@@ -13,6 +13,7 @@ from ._errors import (
     APIConnectionError,
     AuthenticationError,
     CommandError,
+    InvalidRequestError,
     SandboxPleaseError,
     error_from_response,
     error_from_stream_event,
@@ -27,6 +28,7 @@ from ._types import (
     ExecResult,
     GpuRequest,
     IosBuildOptions,
+    LiveViewKind,
     ProviderPreferences,
 )
 from ._wire import (
@@ -166,6 +168,21 @@ def build_body(
         "ios": ios,
     }
     return {k: v for k, v in body.items() if v is not None}
+
+
+def live_view_body(kind: LiveViewKind | None, view_only: bool, device_id: str | None) -> dict[str, Any]:
+    kind = kind or ("device" if device_id is not None else "desktop")
+    if (kind == "device") != (device_id is not None):
+        raise InvalidRequestError(
+            0,
+            "invalid_request",
+            "A device live view needs a device_id" if device_id is None else f"A {kind} live view takes no device_id",
+            hint='Pass kind="device" with the device_id of a device in sbx.devices, or neither',
+        )
+    body: dict[str, Any] = {"kind": kind, "view_only": view_only}
+    if device_id is not None:
+        body["device_id"] = device_id
+    return body
 
 
 def build_wait_timeout(build_id: str, status: str, timeout: float) -> SandboxPleaseError:

@@ -143,9 +143,10 @@ copies with `asyncio.gather`.
 
 Let a person watch and take over the sandbox's desktop (a sign-in, a CAPTCHA, a visual check): get a link and give it
 to them. It opens in their web browser for an hour, with no key in it; anyone with it sees the screen, so send it only
-to that person. `view_only=True` lets them watch without control, `kind="browser"` shows only the browser. Needs a
-sandbox with a desktop: create it with `provider={"require": ["live_view"]}`, or with the desktop template the catalog
-names for its provider.
+to that person. `view_only=True` lets them watch without control, `kind="browser"` shows only the browser, and
+`device_id` shows one of the sandbox's [mobile devices](#mobile-devices). The desktop and the browser need a sandbox
+with a desktop: create it with `provider={"require": ["live_view"]}`, or with the desktop template the catalog names
+for its provider.
 
 ```python
 with sp.sandboxes.create(sandbox="e2b", template="desktop") as sbx:
@@ -181,6 +182,16 @@ with sp.sandboxes.create(devices=[{"kind": "android_phone"}]) as sbx:
         sbx.devices.swipe(phone, 540, 1800, 540, 400)
         sbx.devices.type(phone, "hello")  # 1 to 1000 characters
         sbx.devices.key(phone, "enter")  # "back" (Android only), "home" or "enter"
+```
+
+To hand a device to a person instead, get a live view link for it: they see the phone or tablet in their web browser
+and tap, swipe and type on it, unless `view_only=True`. The link works for an hour, like any [live view](#live-view).
+
+```python
+with sp.sandboxes.create(devices=[{"kind": "android_phone"}]) as sbx:
+    phone = sbx.devices[0].get("id")
+    if phone:
+        print(f"Open {sbx.live_view(device_id=phone)['url']} to use the phone")
 ```
 
 `AsyncSandbox.devices` takes the same calls with `await`. A device answers once it has booted: until then each call

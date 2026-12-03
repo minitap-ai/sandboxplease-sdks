@@ -528,6 +528,43 @@ def test_asks_for_a_live_view_link_and_returns_it(monkeypatch: pytest.MonkeyPatc
     ]
 
 
+DEVICE_LIVE_VIEW = {**LIVE_VIEW, "kind": "device", "device": {"id": "dev_1", "kind": "android_phone"}}
+
+
+def test_asks_for_a_device_live_view_with_its_id(monkeypatch: pytest.MonkeyPatch):
+    requests: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.url.path == "/v1/sandboxes":
+            return httpx.Response(201, json={"id": "sbx_1", "provider": "minisandbox"})
+        return httpx.Response(200, json=DEVICE_LIVE_VIEW)
+
+    sbx = _client(httpx.MockTransport(handle), monkeypatch).sandboxes.create()
+    assert sbx.live_view(kind="device", device_id="dev_1", view_only=True) == DEVICE_LIVE_VIEW
+    assert sbx.live_view(device_id="dev_1").get("device") == {"id": "dev_1", "kind": "android_phone"}
+    assert [json.loads(r.content) for r in requests[1:]] == [
+        {"kind": "device", "view_only": True, "device_id": "dev_1"},
+        {"kind": "device", "view_only": False, "device_id": "dev_1"},
+    ]
+
+
+def test_refuses_a_device_live_view_without_a_device_id_before_any_request(monkeypatch: pytest.MonkeyPatch):
+    requests: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(201, json={"id": "sbx_1", "provider": "minisandbox"})
+
+    sbx = _client(httpx.MockTransport(handle), monkeypatch).sandboxes.create()
+    with pytest.raises(InvalidRequestError) as raised:
+        sbx.live_view(kind="device")
+    assert (raised.value.status, raised.value.code) == (0, "invalid_request")
+    with pytest.raises(InvalidRequestError):
+        sbx.live_view(kind="browser", device_id="dev_1")
+    assert len(requests) == 1
+
+
 def test_a_sandbox_without_a_desktop_refuses_a_live_view_with_the_api_hint(monkeypatch: pytest.MonkeyPatch):
     error = {"code": "unsupported", "message": "e2b has no live view", "hint": "Create the sandbox with ..."}
 
@@ -545,9 +582,11 @@ def test_a_sandbox_without_a_desktop_refuses_a_live_view_with_the_api_hint(monke
 @pytest.mark.anyio
 async def test_async_client_asks_for_a_live_view_link():
     paths: list[str] = []
+    bodies: list[bytes] = []
 
     def handle(request: httpx.Request) -> httpx.Response:
         paths.append(request.url.path)
+        bodies.append(request.content)
         if request.url.path == "/v1/sandboxes":
             return httpx.Response(201, json={"id": "sbx_1", "provider": "e2b"})
         return httpx.Response(200, json=LIVE_VIEW)
@@ -556,7 +595,9 @@ async def test_async_client_asks_for_a_live_view_link():
         sp._client._transport = httpx.MockTransport(handle)  # pyright: ignore[reportPrivateUsage]
         sbx = await sp.sandboxes.create()
         assert await sbx.live_view(kind="browser", view_only=True) == LIVE_VIEW
-    assert paths == ["/v1/sandboxes", "/v1/sandboxes/sbx_1/live-view"]
+        await sbx.live_view(device_id="dev_1")
+    assert paths == ["/v1/sandboxes", "/v1/sandboxes/sbx_1/live-view", "/v1/sandboxes/sbx_1/live-view"]
+    assert json.loads(bodies[-1]) == {"kind": "device", "view_only": False, "device_id": "dev_1"}
 
 
 def test_an_expired_snapshot_raises_not_found(monkeypatch: pytest.MonkeyPatch):

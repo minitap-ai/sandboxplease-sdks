@@ -431,6 +431,24 @@ describe("live view", () => {
     expect(JSON.parse(calls[1]!.init.body as string)).toEqual({});
   });
 
+  it("asks for a device's live view with its id and returns the device", async () => {
+    const device = { ...link, kind: "device", view_only: false, device: { id: "dev_1", kind: "android_phone" } };
+    const { fetch, calls } = fakeFetch(json(201, sandbox), json(200, device), json(200, device));
+    const sbx = await client(fetch).sandboxes.create();
+    expect(await sbx.liveView({ kind: "device", deviceId: "dev_1", viewOnly: false })).toEqual(device);
+    expect(JSON.parse(calls[1]!.init.body as string)).toEqual({ kind: "device", view_only: false, device_id: "dev_1" });
+    expect((await sbx.liveView({ deviceId: "dev_1" })).device).toEqual(device.device);
+    expect(JSON.parse(calls[2]!.init.body as string)).toEqual({ kind: "device", device_id: "dev_1" });
+  });
+
+  it("refuses a device live view without a device id, and a device id on another kind, before any request", async () => {
+    const { fetch, calls } = fakeFetch(json(201, sandbox));
+    const sbx = await client(fetch).sandboxes.create();
+    await expect(sbx.liveView({ kind: "device" })).rejects.toMatchObject({ status: 0, code: "invalid_request" });
+    await expect(sbx.liveView({ kind: "browser", deviceId: "dev_1" })).rejects.toBeInstanceOf(InvalidRequestError);
+    expect(calls).toHaveLength(1);
+  });
+
   it("surfaces a sandbox without a desktop as an error with the API's hint", async () => {
     const error = { code: "unsupported", message: "e2b has no live view", hint: "Create the sandbox with ..." };
     const { fetch } = fakeFetch(json(201, sandbox), json(400, { error }));

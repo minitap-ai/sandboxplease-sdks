@@ -1,4 +1,4 @@
-__all__ = ['APIConnectionError', 'AndroidBuildOptions', 'AsyncBuilds', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'Build', 'BuildError', 'BuildList', 'BuildPlatform', 'BuildStatus', 'Builder', 'BuilderPrice', 'Builds', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogBuilder', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKey', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'IosBuildOptions', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'LiveViewKind', 'LiveViewLink', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteBuilderBilling', 'QuoteCandidate', 'QuoteDeviceBilling', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'Template', 'TemplateBilled', 'TemplateList', 'TemplatePrice', 'UpgradeRequiredError', 'VercelOptions']
+__all__ = ['APIConnectionError', 'AndroidBuildOptions', 'AsyncBuilds', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'Build', 'BuildError', 'BuildList', 'BuildPlatform', 'BuildStatus', 'Builder', 'BuilderPrice', 'Builds', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogBuilder', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKey', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'IosBuildOptions', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'LiveViewDevice', 'LiveViewKind', 'LiveViewLink', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteBuilderBilling', 'QuoteCandidate', 'QuoteDeviceBilling', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'Template', 'TemplateBilled', 'TemplateList', 'TemplatePrice', 'UpgradeRequiredError', 'VercelOptions']
 class AsyncBuilds()
 def AsyncBuilds.__init__(self, http: _AsyncHttp, sandbox_id: str) -> None
 async def AsyncBuilds.cancel(self, build_id: str) -> Build
@@ -43,7 +43,7 @@ AsyncSandbox.id: str
 AsyncSandbox.idle_timeout: int | None
 AsyncSandbox.info
 async def AsyncSandbox.kill(self) -> None
-async def AsyncSandbox.live_view(self, kind: LiveViewKind = 'desktop', view_only: bool = False) -> LiveViewLink
+async def AsyncSandbox.live_view(self, kind: LiveViewKind | None = None, view_only: bool = False, device_id: str | None = None) -> LiveViewLink
 AsyncSandbox.network: NetworkPolicy
 async def AsyncSandbox.pause(self) -> None
 AsyncSandbox.ports
@@ -359,7 +359,7 @@ Sandbox.id: str
 Sandbox.idle_timeout: int | None
 Sandbox.info
 def Sandbox.kill(self) -> None
-def Sandbox.live_view(self, kind: LiveViewKind = 'desktop', view_only: bool = False) -> LiveViewLink
+def Sandbox.live_view(self, kind: LiveViewKind | None = None, view_only: bool = False, device_id: str | None = None) -> LiveViewLink
 Sandbox.network: NetworkPolicy
 def Sandbox.pause(self) -> None
 Sandbox.ports
@@ -548,8 +548,12 @@ IosBuildOptions.expo_app_dir: str
 IosBuildOptions.project: str
 IosBuildOptions.scheme: str
 IosBuildOptions.workspace: str
-LiveViewKind = Literal['desktop', 'browser']
+class LiveViewDevice(TypedDict)
+LiveViewDevice.id: str
+LiveViewDevice.kind: DeviceKind
+LiveViewKind = Literal['desktop', 'browser', 'device']
 class LiveViewLink(TypedDict)
+LiveViewLink.device: NotRequired[LiveViewDevice]
 LiveViewLink.expires_at: str
 LiveViewLink.kind: LiveViewKind
 LiveViewLink.url: str
