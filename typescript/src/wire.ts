@@ -385,7 +385,14 @@ export interface CatalogProvider {
   id: string;
   name: string;
   description: string;
+  /** The provider's official website. */
   website: string;
+  /** The provider's own docs. */
+  docs_url: string | null;
+  /** The provider's public pricing page. */
+  pricing_url: string | null;
+  /** The provider's status page. */
+  status_page: string | null;
   features: ("pause" | "ports" | "fork" | "snapshot" | "custom_image")[];
   capabilities: CatalogCapabilities;
   isolation: "microvm" | "gvisor" | "container";

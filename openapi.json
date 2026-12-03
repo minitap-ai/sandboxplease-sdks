@@ -832,7 +832,7 @@
       "post": {
         "operationId": "quoteBatch",
         "summary": "Quote many bodies",
-        "description": "Runs Quote a sandbox for many bodies at once, as a filter sidebar needs: bodies maps your own keys to 1 to 8 create bodies each, at most 400 bodies in all. Each key gets the providers any of its bodies routes to for you (your keys and balance when authenticated), each once at its cheapest total per hour. A body create would refuse routes nowhere.",
+        "description": "Runs Quote a sandbox for many bodies at once, as a filter sidebar needs: bodies maps your own keys to 1 to 8 create bodies each, at most 400 bodies in all. Each key gets the providers any of its bodies routes to for you (your keys and balance when authenticated), each once at its cheapest total per hour. A body create would refuse routes nowhere; an invalid body (say a provider.require past our limits) leaves its key with no routes and the reason in errors, and the other keys still answer.",
         "tags": [
           "Sandboxes"
         ],
@@ -2509,7 +2509,7 @@
       "get": {
         "operationId": "portUrl",
         "summary": "Get a public port URL",
-        "description": "A public URL for a port the sandbox listens on. Create it with provider: { require: [\"ports\"] }.",
+        "description": "A public URL for a port the sandbox listens on. Create it with provider: { require: [\"ports\"] }. Some providers keep ports for themselves: 80, 443 and 8080 on Blaxel answer invalid_request.",
         "tags": [
           "Commands and files"
         ],
@@ -2550,7 +2550,7 @@
             }
           },
           "400": {
-            "description": "unsupported: The sandbox's provider does not have this feature.",
+            "description": "invalid_request: The request body or query does not match the endpoint.\nunsupported: The sandbox's provider does not have this feature.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3069,6 +3069,32 @@
                     "default": "",
                     "type": "string",
                     "maxLength": 255
+                  },
+                  "attribution": {
+                    "description": "Optional utm_source, utm_medium, utm_campaign, utm_content and utm_term from the agents.md URL. Copied onto verification_url. Nothing else is kept.",
+                    "type": "object",
+                    "properties": {
+                      "utm_source": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "utm_medium": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "utm_campaign": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "utm_content": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "utm_term": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
+                    }
                   }
                 }
               }
@@ -3539,7 +3565,7 @@
       "get": {
         "operationId": "benchmarks",
         "summary": "Get benchmarks",
-        "description": "Measured performance of every provider per size over the last 30 days (or days), from one vantage point: median and p95 of each metric, with its sample count and the dates of the first and last run. Latency metrics also split their median into network_p50, an empty request to the provider's API host, and provider_p50, the rest. regions lists where the measured sandboxes ran, when the provider reports it. A median from fewer than min_samples runs is preliminary. Providers never measured have measured false. No key needed.",
+        "description": "Measured performance of every provider per size over the last 30 days (or days), from one vantage point: median and p95 of each metric, with its sample count and the dates of the first and last run. Latency metrics also split their median into network_p50, an empty request to the provider's API host, and provider_p50, the rest. regions lists where the measured sandboxes ran, when the provider reports it. Only figures resting on at least min_samples successful runs are published; gaps lists every provider size without one and why (bring your own key, size not on our plan, failing, still measuring). Providers with no published figure have measured false. No key needed.",
         "tags": [
           "Catalog"
         ],
@@ -3571,6 +3597,86 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Benchmarks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/benchmarks/series": {
+      "get": {
+        "operationId": "benchmarkSeries",
+        "summary": "Get a benchmark series",
+        "description": "Every successful run of one listed provider for one metric, size and vantage in the window (oldest first, at most the 500 most recent), the median of each UTC day, p10, p50, p90 and p95, and where the provider stands: field.p50 is the median of every listed provider's published p50 and field.rank its place among them. The metric can be any id of /v1/benchmarks metrics or first_command_ms. While the figure rests on fewer than min_samples successful runs, published is false, gap says why and runs, daily, stats and field are empty. No key needed.",
+        "tags": [
+          "Catalog"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": true,
+            "description": "A provider id, such as e2b.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": true,
+            "description": "A metric id, such as cold_start_ms or first_command_ms.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "small, standard (the default) or large.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vantage",
+            "in": "query",
+            "required": false,
+            "description": "Where the benchmark ran from: eu (Belgium, the default) or us (Virginia).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "The window: 7, 30 or 90. Defaults to 30.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One provider's runs, daily medians and rank.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkSeries"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5253,12 +5359,22 @@
                 ]
               }
             }
+          },
+          "errors": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "required": [
-          "routes"
+          "routes",
+          "errors"
         ],
-        "description": "Per key of bodies, the providers any of its bodies routes to for this caller, each at its cheapest total USD per hour."
+        "description": "Per key of bodies, the providers any of its bodies routes to for this caller, each at its cheapest total USD per hour. A key whose body the quote refuses (an invalid body, such as a provider.require past our limits) has no routes and its reason in errors; the other keys still answer."
       },
       "ProviderNetwork": {
         "type": "object",
@@ -5575,7 +5691,29 @@
             "type": "string"
           },
           "website": {
-            "type": "string"
+            "type": "string",
+            "description": "The provider's official website."
+          },
+          "docs_url": {
+            "description": "The provider's own docs.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pricing_url": {
+            "description": "The provider's public pricing page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status_page": {
+            "description": "The provider's status page.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "features": {
             "type": "array",
@@ -5866,6 +6004,9 @@
           "name",
           "description",
           "website",
+          "docs_url",
+          "pricing_url",
+          "status_page",
           "features",
           "capabilities",
           "isolation",
@@ -6789,7 +6930,12 @@
             }
           },
           "min_samples": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Successful runs a figure needs in the window to be published."
+          },
+          "target_samples": {
+            "type": "integer",
+            "description": "Successful runs per provider, size and vantage the runner keeps in the window."
           },
           "sizes": {
             "type": "array",
@@ -6843,6 +6989,34 @@
               ]
             }
           },
+          "first_command": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "better": {
+                "type": "string",
+                "enum": [
+                  "higher",
+                  "lower"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "unit",
+              "better"
+            ],
+            "description": "The per-run cold start plus first command, published in results like any metric."
+          },
           "workload": {
             "type": "object",
             "propertyNames": {
@@ -6850,6 +7024,88 @@
             },
             "additionalProperties": {},
             "description": "What every benchmark run does, as the runner reads it."
+          },
+          "method": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "How the figures are measured and ranked, in words: the text the site renders."
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "string"
+                },
+                "ok": {
+                  "type": "integer"
+                },
+                "failed": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "provider",
+                "size",
+                "ok",
+                "failed"
+              ]
+            },
+            "description": "Successful and failed runs per provider and size in the window. Failed runs enter no figure."
+          },
+          "gap_reasons": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "What each gap reason means, in one sentence."
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "byok_only",
+                    "size_byok_only",
+                    "failing",
+                    "measuring"
+                  ]
+                },
+                "ok": {
+                  "type": "integer"
+                },
+                "failed": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "provider",
+                "size",
+                "reason",
+                "ok",
+                "failed"
+              ]
+            },
+            "description": "Provider sizes with no published figure from this vantage, and why."
           },
           "providers": {
             "type": "array",
@@ -6863,11 +7119,25 @@
                   "type": "string"
                 },
                 "measured": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "description": "At least one published figure in the window."
                 },
                 "regions": {
                   "type": "array",
                   "items": {
+                    "type": "string"
+                  }
+                },
+                "image": {
+                  "type": "string",
+                  "description": "The image the benchmark ran: the provider's default or sandboxplease/base."
+                },
+                "not_applicable": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
                     "type": "string"
                   }
                 },
@@ -6890,6 +7160,7 @@
                 "name",
                 "measured",
                 "regions",
+                "image",
                 "last_run_at"
               ]
             }
@@ -6911,8 +7182,16 @@
                 "samples": {
                   "type": "integer"
                 },
+                "p10": {
+                  "type": "number",
+                  "description": "The slow tail of a higher-is-better metric."
+                },
                 "p50": {
                   "type": "number"
+                },
+                "p90": {
+                  "type": "number",
+                  "description": "The slow tail of a lower-is-better metric."
                 },
                 "p95": {
                   "type": "number"
@@ -6942,6 +7221,7 @@
                   "description": "ISO 8601 timestamp."
                 },
                 "provider_p50": {
+                  "description": "Null when unmeasured, or when total minus network is under 5 ms or 5% of the total.",
                   "type": [
                     "number",
                     "null"
@@ -6953,7 +7233,9 @@
                 "size",
                 "metric",
                 "samples",
+                "p10",
                 "p50",
+                "p90",
                 "p95",
                 "network_p50",
                 "regions",
@@ -6970,11 +7252,237 @@
           "runner_region",
           "vantages",
           "min_samples",
+          "target_samples",
           "sizes",
           "metrics",
+          "first_command",
           "workload",
+          "method",
+          "outcomes",
+          "gap_reasons",
+          "gaps",
           "providers",
           "results"
+        ]
+      },
+      "BenchmarkSeries": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "metric": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "better": {
+                "type": "string",
+                "enum": [
+                  "higher",
+                  "lower"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "unit",
+              "better"
+            ]
+          },
+          "size": {
+            "type": "string"
+          },
+          "vantage": {
+            "type": "string"
+          },
+          "window_days": {
+            "type": "integer"
+          },
+          "min_samples": {
+            "type": "integer",
+            "description": "Successful runs the figure needs in the window to be published."
+          },
+          "published": {
+            "type": "boolean",
+            "description": "False while the figure rests on fewer than min_samples runs: then no numbers."
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "not_offered",
+                      "byok_only",
+                      "size_byok_only",
+                      "failing",
+                      "measuring",
+                      "flush_not_honoured"
+                    ],
+                    "description": "flush_not_honoured: most runs in the window reported a flush done without writing to disk."
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "text"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why there is no figure, when published is false."
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "description": "ISO 8601 timestamp."
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "at",
+                "value"
+              ]
+            },
+            "description": "Every successful run in the window, oldest first, at most the 500 most recent."
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "p50": {
+                  "type": "number"
+                },
+                "runs": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "day",
+                "p50",
+                "runs"
+              ]
+            },
+            "description": "The median of each UTC day's successful runs."
+          },
+          "stats": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "p10": {
+                    "type": "number"
+                  },
+                  "p50": {
+                    "type": "number"
+                  },
+                  "p90": {
+                    "type": "number"
+                  },
+                  "p95": {
+                    "type": "number"
+                  },
+                  "samples": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "p10",
+                  "p50",
+                  "p90",
+                  "p95",
+                  "samples"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "p50": {
+                    "type": "number",
+                    "description": "The median of every listed provider's published p50 for this metric and size."
+                  },
+                  "providers": {
+                    "type": "integer",
+                    "description": "Listed providers with a published figure."
+                  },
+                  "rank": {
+                    "type": "integer",
+                    "description": "This provider's place among them, 1 being the best."
+                  }
+                },
+                "required": [
+                  "p50",
+                  "providers",
+                  "rank"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "provider",
+          "metric",
+          "size",
+          "vantage",
+          "window_days",
+          "min_samples",
+          "published",
+          "gap",
+          "runs",
+          "daily",
+          "stats",
+          "field"
         ]
       },
       "DeviceLogin": {

@@ -473,6 +473,21 @@ class CatalogProvider(TypedDict):
     name: str
     description: str
     website: str
+    """
+    The provider's official website.
+    """
+    docs_url: str | None
+    """
+    The provider's own docs.
+    """
+    pricing_url: str | None
+    """
+    The provider's public pricing page.
+    """
+    status_page: str | None
+    """
+    The provider's status page.
+    """
     features: list[Literal["pause", "ports", "fork", "snapshot", "custom_image"]]
     capabilities: CatalogCapabilities
     isolation: Literal["microvm", "gvisor", "container"]

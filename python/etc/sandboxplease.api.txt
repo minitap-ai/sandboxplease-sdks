@@ -567,6 +567,7 @@ CatalogProvider.cold_start_samples: int
 CatalogProvider.cold_start_sources: ColdStartSources
 CatalogProvider.credits_paused: CreditsPaused | None
 CatalogProvider.description: str
+CatalogProvider.docs_url: str | None
 CatalogProvider.features: list[Literal['pause', 'ports', 'fork', 'snapshot', 'custom_image']]
 CatalogProvider.gpus: list[CatalogGpu]
 CatalogProvider.id: str
@@ -578,11 +579,13 @@ CatalogProvider.name: str
 CatalogProvider.network: ProviderNetwork
 CatalogProvider.new: bool
 CatalogProvider.own_sizes: bool
+CatalogProvider.pricing_url: str | None
 CatalogProvider.proven_at: str | None
 CatalogProvider.regions: list[str]
 CatalogProvider.security: dict[str, Any] | None
 CatalogProvider.sizes: list[CatalogSize]
 CatalogProvider.statement: dict[str, Any] | None
+CatalogProvider.status_page: str | None
 CatalogProvider.unmetered_charges: list[str]
 CatalogProvider.upcoming_sizes: list[UpcomingSize]
 CatalogProvider.uptime_30d: float | None
