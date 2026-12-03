@@ -163,9 +163,9 @@ export interface CapabilityRequirements {
   persistent_volumes?: true;
   /** Extend a running sandbox: Push back a running sandbox's deadline without restarting it. */
   extend_timeout?: true;
-  /** Max vCPU: The most vCPUs one sandbox gets through SandboxPlease. Minimum, in vCPUs. */
+  /** Max vCPU: The most vCPUs one sandbox gets at the provider; the SandboxPlease line says how many we route. Minimum, in vCPUs. */
   vcpu?: number;
-  /** Max memory: The most memory one sandbox gets through SandboxPlease. Minimum, in GB. */
+  /** Max memory: The most memory one sandbox gets at the provider; the SandboxPlease line says how much we route. Minimum, in GB. */
   memory_gb?: number;
   /** Disk: Writable disk in a sandbox at the largest size. Minimum, in GB. */
   disk_gb?: number;
@@ -252,12 +252,23 @@ export interface CapabilityRequirements {
   browser?: true;
   /** Code interpreter: A Jupyter-style kernel that keeps state between runs and returns rich results. */
   code_interpreter?: true;
-  /** Mobile devices: Attach Android and iOS devices to the sandbox. Only miniSandbox sandboxes take devices. */
+  /** Mobile devices: Attach Android and iOS devices to the sandbox. Only onshore.sh sandboxes take devices. */
   mobile_devices?: true;
   /** Isolation: What separates your sandbox from others on the same machine, strongest first. Ranked best first: asking for one accepts it or better. */
-  isolation?: "microvm" | "gvisor" | "container";
+  isolation?: "microvm" | "vm" | "gvisor" | "container";
   /** Regions: Where sandboxes run. `"any"` (or `true`) accepts any value. */
-  regions?: "eu" | "us" | "asia" | "any" | true;
+  regions?:
+    | "eu"
+    | "uk"
+    | "us"
+    | "canada"
+    | "latin_america"
+    | "asia"
+    | "oceania"
+    | "middle_east"
+    | "africa"
+    | "any"
+    | true;
   /** Data centers: The cities sandboxes run in. `"any"` (or `true`) accepts any value. */
   locations?: string | true;
   /** EU data residency: Sandboxes and their data can be kept in the EU. */
@@ -274,7 +285,7 @@ export interface CapabilityRequirements {
   data_retention_days?: number;
   /** Self-hosted: Run the provider in your own cloud account or on premises. */
   self_hosted?: true;
-  /** Concurrent sandboxes: How many sandboxes can run at once on the account SandboxPlease runs them on. Minimum, in sandboxes. */
+  /** Concurrent sandboxes: How many sandboxes an account can run at once at the provider; the SandboxPlease line is our account's. Minimum, in sandboxes. */
   concurrency?: number;
   /** Create rate: How many sandboxes the provider lets an account start per minute. Minimum, in per minute. */
   create_rate?: number;
@@ -374,8 +385,8 @@ export interface CapabilityValues {
   browser: boolean;
   code_interpreter: boolean;
   mobile_devices: boolean;
-  isolation: "microvm" | "gvisor" | "container";
-  regions: ("eu" | "us" | "asia")[];
+  isolation: "microvm" | "vm" | "gvisor" | "container";
+  regions: ("eu" | "uk" | "us" | "canada" | "latin_america" | "asia" | "oceania" | "middle_east" | "africa")[];
   locations: string[];
   eu_data_residency: boolean;
   soc2: boolean;

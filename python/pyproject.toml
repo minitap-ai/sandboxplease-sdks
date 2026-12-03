@@ -1,6 +1,6 @@
 [project]
 name = "sandboxplease"
-version = "0.5.1"
+version = "0.6.0"
 description = "One API key, every agent sandbox provider: create sandboxes on E2B, Daytona, Modal, Vercel and more, with routing and fallbacks. Python client for SandboxPlease."
 readme = "README.md"
 license = "MIT"

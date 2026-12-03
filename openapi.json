@@ -3,7 +3,41 @@
   "info": {
     "title": "SandboxPlease API",
     "version": "v1",
-    "description": "One API key for every agent sandbox provider. Money is in USD, times are ISO 8601, ids are strings. Every error has the Error body: code, message, hint, docs_url and request_id."
+    "description": "One API key for every agent sandbox provider. Money is in USD, times are ISO 8601, ids are strings. Every error has the Error body: code, message, hint, docs_url and request_id. /v1 is stable: additive changes ship in it, a breaking change ships as a new version, and a route or field being removed answers Deprecation and Sunset headers at least 90 days before (https://sandboxplease.com/docs/versioning). Rate limits: each key gets 20 requests a second with bursts up to 100, each IP 60 a second with bursts up to 300. Every response of a limited route carries RateLimit-Policy and RateLimit (draft-ietf-httpapi-ratelimit-headers) and X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset; a 429 adds Retry-After.",
+    "termsOfService": "https://sandboxplease.com/terms",
+    "contact": {
+      "name": "SandboxPlease support",
+      "url": "https://sandboxplease.com/support",
+      "email": "support@sandboxplease.com"
+    },
+    "x-rate-limits": {
+      "per_key": {
+        "requests_per_second": 20,
+        "burst": 100
+      },
+      "per_ip": {
+        "requests_per_second": 60,
+        "burst": 300
+      },
+      "on_limit": "HTTP 429 rate_limited with a Retry-After header",
+      "headers": [
+        "RateLimit-Policy",
+        "RateLimit",
+        "X-RateLimit-Limit",
+        "X-RateLimit-Remaining",
+        "X-RateLimit-Reset"
+      ]
+    },
+    "x-api-lifecycle": {
+      "current_version": "v1",
+      "policy": "https://sandboxplease.com/docs/versioning",
+      "deprecation_notice_days": 90,
+      "deprecation_headers": [
+        "Deprecation",
+        "Sunset",
+        "Link; rel=\"deprecation\""
+      ]
+    }
   },
   "servers": [
     {
@@ -27,6 +61,9 @@
     },
     {
       "name": "Catalog"
+    },
+    {
+      "name": "A2A"
     }
   ],
   "paths": {
@@ -41,6 +78,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
           }
         ],
         "parameters": [
@@ -62,7 +104,7 @@
                 "type": "object",
                 "properties": {
                   "sandbox": {
-                    "description": "\"auto\" (default), a provider id (\"e2b\") or provider and size (\"e2b/large\").",
+                    "description": "\"auto\" (default), a provider id (\"e2b\") or provider and size (\"e2b/large\"). `onshore` is accepted as an alias of `minisandbox`.",
                     "default": "auto",
                     "type": "string"
                   },
@@ -192,7 +234,7 @@
                     "maximum": 20
                   },
                   "devices": {
-                    "description": "Beta. Cloud mobile devices, driven from inside the sandbox with miniSandbox's device tool. Only miniSandbox sandboxes take them: the request routes to minisandbox, and naming another provider is refused. Each device bills per started minute on credits, even on your own provider key (prices in GET /v1/catalog). Pausing the sandbox releases them; resuming boots new ones of the same kinds. Available: android_phone, android_tablet, ios_simulator, ipad, apple_watch, iphone_duo. Coming soon (refused with feature_not_live): android_physical, android_tv, iphone_physical. At most 3 devices per sandbox and 10 attached at once per workspace (your organization); for more, contact support at support@sandboxplease.com. See the mobile devices guide.",
+                    "description": "Beta. Cloud mobile devices, driven from inside the sandbox with onshore.sh's device tool. Only onshore.sh sandboxes take them: the request routes to minisandbox, and naming another provider is refused. Each device bills per started minute on credits, even on your own provider key (prices in GET /v1/catalog). Pausing the sandbox releases them; resuming boots new ones of the same kinds. Available: android_phone, android_tablet, ios_simulator, ipad, apple_watch, iphone_duo. Coming soon (refused with feature_not_live): android_physical, android_tv, iphone_physical. At most 3 devices per sandbox and 10 attached at once per workspace (your organization); for more, contact support at support@sandboxplease.com. See the mobile devices guide.",
                     "minItems": 1,
                     "maxItems": 10,
                     "type": "array",
@@ -370,11 +412,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nnew_account_limit: Accounts younger than 7 days run at most 3 sandboxes, 1 hour each, and top up at most $50 a day.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nnew_account_limit: Accounts younger than 7 days run at most 3 sandboxes, 1 hour each, and top up at most $50 a day.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -420,9 +470,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           },
@@ -458,6 +521,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
           }
         ],
         "responses": {
@@ -482,11 +550,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -502,9 +578,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -523,6 +612,11 @@
           {},
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
           }
         ],
         "requestBody": {
@@ -799,11 +893,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -819,9 +921,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -840,6 +955,11 @@
           {},
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
           }
         ],
         "requestBody": {
@@ -1136,11 +1256,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1156,9 +1284,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -1176,6 +1317,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
           }
         ],
         "parameters": [
@@ -1211,11 +1357,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1241,9 +1395,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -1259,6 +1426,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
           }
         ],
         "parameters": [
@@ -1294,11 +1466,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1324,9 +1504,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -1344,6 +1537,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
           }
         ],
         "requestBody": {
@@ -1407,11 +1605,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1427,9 +1633,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -1447,6 +1666,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
           }
         ],
         "parameters": [
@@ -1502,11 +1726,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1542,9 +1774,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           },
@@ -1572,6 +1817,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
           }
         ],
         "parameters": [
@@ -1627,11 +1877,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1667,9 +1925,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           },
@@ -1697,6 +1968,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
           }
         ],
         "parameters": [
@@ -1752,11 +2028,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1792,9 +2076,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           },
@@ -1822,6 +2119,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
           }
         ],
         "responses": {
@@ -1846,11 +2148,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1866,9 +2176,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -1886,6 +2209,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
           }
         ],
         "parameters": [
@@ -1921,11 +2249,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1951,9 +2287,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -1969,6 +2318,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
           }
         ],
         "parameters": [
@@ -2004,11 +2358,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -2034,9 +2396,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           },
@@ -2064,6 +2439,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
           }
         ],
         "parameters": [
@@ -2172,11 +2552,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -2212,9 +2600,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           },
@@ -2242,6 +2643,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
           }
         ],
         "parameters": [
@@ -2313,11 +2719,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -2353,9 +2767,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           },
@@ -2381,6 +2808,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
           }
         ],
         "parameters": [
@@ -2446,11 +2878,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -2486,9 +2926,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           },
@@ -2516,6 +2969,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
           }
         ],
         "parameters": [
@@ -2570,11 +3028,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -2610,9 +3076,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           },
@@ -2640,6 +3119,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
           }
         ],
         "parameters": [
@@ -2691,11 +3175,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -2731,9 +3223,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           },
@@ -2761,6 +3266,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
           }
         ],
         "parameters": [
@@ -2919,11 +3429,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -2959,9 +3477,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           },
@@ -2989,6 +3520,11 @@
         "security": [
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "account:read"
+            ]
           }
         ],
         "responses": {
@@ -3013,11 +3549,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -3033,9 +3577,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -3071,7 +3628,7 @@
                     "maxLength": 255
                   },
                   "attribution": {
-                    "description": "Optional utm_source, utm_medium, utm_campaign, utm_content and utm_term from the agents.md URL. Copied onto verification_url. Nothing else is kept.",
+                    "description": "Optional utm_source, utm_medium, utm_campaign, utm_content, utm_term and the Reddit and Google ad click ids rdt_cid and gclid from the agents.md URL, copied onto verification_url and not stored.",
                     "type": "object",
                     "properties": {
                       "utm_source": {
@@ -3091,6 +3648,14 @@
                         "maxLength": 200
                       },
                       "utm_term": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "rdt_cid": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "gclid": {
                         "type": "string",
                         "maxLength": 200
                       }
@@ -3133,9 +3698,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -3214,9 +3792,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -3235,6 +3826,11 @@
           {},
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
           }
         ],
         "responses": {
@@ -3244,6 +3840,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "insufficient_scope: This key was not granted the scope this call needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -3286,6 +3900,11 @@
           {},
           {
             "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:read"
+            ]
           }
         ],
         "parameters": [
@@ -3331,11 +3950,19 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -3351,9 +3978,22 @@
             },
             "headers": {
               "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -3730,6 +4370,71 @@
           }
         }
       }
+    },
+    "/a2a": {
+      "post": {
+        "operationId": "a2a",
+        "summary": "A2A JSON-RPC",
+        "description": "The Agent2Agent protocol 0.3 over JSON-RPC 2.0: message/send runs a skill (run_code, quote_sandbox, catalog; pick it with message.metadata.skill) and answers with the finished Task; tasks/get returns a task for an hour; tasks/cancel answers -32002 since tasks finish before message/send answers. No streaming. run_code needs a key; the other skills answer without one. The agent card is at /.well-known/agent-card.json.",
+        "tags": [
+          "A2A"
+        ],
+        "security": [
+          {},
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/A2aRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The JSON-RPC response: a Task, or a JSON-RPC error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/A2aResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, invalid_key: run_code without a valid key. The body is a JSON-RPC error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/A2aResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited. The body is a JSON-RPC error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/A2aResponse"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3737,7 +4442,62 @@
       "apiKey": {
         "type": "http",
         "scheme": "bearer",
-        "description": "An API key from https://sandboxplease.com/settings/keys: Authorization: Bearer sp-..."
+        "description": "An API key from https://sandboxplease.com/settings/keys: Authorization: Bearer sp-... It carries every OAuth scope."
+      },
+      "oauth2": {
+        "type": "oauth2",
+        "description": "OAuth 2.1 authorization code with PKCE (S256 only) and dynamic client registration at /oauth/register, as MCP clients sign in. The access token is an API key limited to the scopes the person approved; without scope, every scope is asked for. A call outside them answers 403 insufficient_scope with WWW-Authenticate naming the scope.",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://api.sandboxplease.com/oauth/authorize",
+            "tokenUrl": "https://api.sandboxplease.com/oauth/token",
+            "scopes": {
+              "sandboxes:read": "See your sandboxes, snapshots and templates, read their files and device screens, and price sandboxes",
+              "sandboxes:write": "Start, pause, resume, snapshot and kill sandboxes, run commands, write files, use devices and open ports",
+              "account:read": "See your credit balance and this key's spending limit"
+            }
+          }
+        },
+        "x-pkce-required": true
+      }
+    },
+    "headers": {
+      "Retry-After": {
+        "description": "Seconds until a request goes through again.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "RateLimit-Policy": {
+        "description": "Each bucket that applies: its name, size q and seconds w to refill from empty, e.g. \"ip\";q=300;w=5, \"key\";q=100;w=5 (draft-ietf-httpapi-ratelimit-headers).",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "RateLimit": {
+        "description": "Per bucket: requests left r and seconds t until it is full again, e.g. \"ip\";r=299;t=1, \"key\";r=99;t=1.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "X-RateLimit-Limit": {
+        "description": "Size of the bucket with the fewest requests left.",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "X-RateLimit-Remaining": {
+        "description": "Requests left in that bucket.",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "X-RateLimit-Reset": {
+        "description": "Seconds until that bucket is full again (not a timestamp).",
+        "schema": {
+          "type": "integer"
+        }
       }
     },
     "schemas": {
@@ -3876,7 +4636,7 @@
         "type": "object",
         "properties": {
           "id": {
-            "description": "Names the device to miniSandbox's device tool inside the sandbox. Absent while the sandbox is paused: the pause released the device and resume boots a new one of the same kind.",
+            "description": "Names the device to onshore.sh's device tool inside the sandbox. Absent while the sandbox is paused: the pause released the device and resume boots a new one of the same kind.",
             "type": "string"
           },
           "kind": {
@@ -5032,6 +5792,17 @@
               "string",
               "null"
             ]
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sandboxes:read",
+                "sandboxes:write",
+                "account:read"
+              ]
+            }
           }
         },
         "required": [
@@ -5040,9 +5811,10 @@
           "credit_limit_usd",
           "limit_remaining_usd",
           "usage_usd",
-          "limit_reset"
+          "limit_reset",
+          "scopes"
         ],
-        "description": "This key's account balance and what is left of its credit limit. Limits are null when the key has none."
+        "description": "This key's account balance, what is left of its credit limit, and the OAuth scopes it carries (every scope for a key from the dashboard or sp login). Limits are null when the key has none."
       },
       "QuotePrice": {
         "type": "object",
@@ -5438,7 +6210,7 @@
         "type": "object",
         "properties": {
           "value": {
-            "description": "The fact; null when unknown, \"unlimited\" for a maximum the provider does not set."
+            "description": "The provider's own fact; null when unknown (never a no), \"unlimited\" for a maximum the provider does not set. What SandboxPlease routes is in `sandboxplease`."
           },
           "source": {
             "type": "string"
@@ -5465,6 +6237,50 @@
           },
           "raised_on_request": {
             "description": "The value is a default the provider raises on request, not a hard limit.",
+            "type": "boolean",
+            "const": true
+          },
+          "in_progress": {
+            "description": "With value false: the provider is working on it, such as a SOC 2 audit under way.",
+            "type": "boolean",
+            "const": true
+          },
+          "by_plan": {
+            "description": "The provider's limit plan by plan, when it depends on the plan.",
+            "type": "string"
+          },
+          "our_plan": {
+            "description": "The provider plan the account SandboxPlease runs on is on.",
+            "type": "string"
+          },
+          "sandboxplease": {
+            "description": "What SandboxPlease routes or allows (the sizes and regions it runs, its lifetime cap, its account's quota); absent: the provider's value applies as is.",
+            "type": "object",
+            "properties": {
+              "value": {
+                "description": "What SandboxPlease routes or allows; `provider.require` matches this value."
+              },
+              "note": {
+                "type": "string"
+              },
+              "verified": {
+                "type": "string"
+              },
+              "checked_at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          },
+          "untested": {
+            "description": "With value null: the provider documents it, but SandboxPlease has not proven it works yet.",
+            "type": "boolean",
+            "const": true
+          },
+          "our_account": {
+            "description": "The value is what SandboxPlease's own account at the provider showed, not a documented platform value.",
             "type": "boolean",
             "const": true
           }
@@ -5735,6 +6551,7 @@
             "type": "string",
             "enum": [
               "microvm",
+              "vm",
               "gvisor",
               "container"
             ]
@@ -5859,6 +6676,33 @@
               }
             ]
           },
+          "list_price_is_maximum": {
+            "type": "boolean",
+            "description": "The provider bills only the vCPU and memory a sandbox uses, so its list price is a maximum; SandboxPlease bills the list price of the size."
+          },
+          "usd_list": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "per_vcpu_hour": {
+                    "type": "number"
+                  },
+                  "per_gb_hour": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "per_vcpu_hour",
+                  "per_gb_hour"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The provider's USD list, for accounts it bills in dollars, when SandboxPlease is billed from its euro list (`list_price`): for reference, never billed."
+          },
           "billed_per": {
             "$ref": "#/components/schemas/BilledPer"
           },
@@ -5963,6 +6807,24 @@
               "null"
             ]
           },
+          "uptime_samples": {
+            "type": "integer",
+            "description": "The probes uptime_30d counts."
+          },
+          "tracked_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When SandboxPlease started probing the provider, while that is under 30 days ago; null after."
+          },
           "own_sizes": {
             "type": "boolean"
           },
@@ -5997,6 +6859,57 @@
                 "price_per_hour"
               ]
             }
+          },
+          "size_range": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "cpu": {
+                    "type": "object",
+                    "properties": {
+                      "min": {
+                        "type": "number"
+                      },
+                      "max": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "min",
+                      "max"
+                    ]
+                  },
+                  "memory_gb": {
+                    "type": "object",
+                    "properties": {
+                      "min": {
+                        "type": "number"
+                      },
+                      "max": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "min",
+                      "max"
+                    ]
+                  },
+                  "source": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "cpu",
+                  "memory_gb",
+                  "source"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Any vCPU and memory within these bounds, as the provider states them; a custom size up to the max routes here. null when it lists only fixed sizes."
           }
         },
         "required": [
@@ -6024,6 +6937,8 @@
           "proven_at",
           "gpus",
           "list_price",
+          "list_price_is_maximum",
+          "usd_list",
           "billed_per",
           "unmetered_charges",
           "security",
@@ -6036,9 +6951,12 @@
           "cold_start_samples",
           "cold_start_sources",
           "uptime_30d",
+          "uptime_samples",
+          "tracked_since",
           "own_sizes",
           "sizes",
-          "upcoming_sizes"
+          "upcoming_sizes",
+          "size_range"
         ]
       },
       "CatalogDevice": {
@@ -7107,6 +8025,54 @@
             },
             "description": "Provider sizes with no published figure from this vantage, and why."
           },
+          "metric_gaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "string"
+                },
+                "metric": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "byok_only",
+                    "size_byok_only",
+                    "failing",
+                    "measuring",
+                    "no_price"
+                  ]
+                },
+                "samples": {
+                  "type": "integer",
+                  "description": "Runs that measured it, against min_samples."
+                },
+                "failed": {
+                  "type": "integer",
+                  "description": "Latest successful runs in a row where this metric alone failed."
+                },
+                "detail": {
+                  "description": "What the failures say, in SandboxPlease's words.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "provider",
+                "size",
+                "metric",
+                "reason",
+                "samples",
+                "failed"
+              ]
+            },
+            "description": "Every metric of a provider size with no published figure from this vantage, and why."
+          },
           "providers": {
             "type": "array",
             "items": {
@@ -7261,6 +8227,7 @@
           "outcomes",
           "gap_reasons",
           "gaps",
+          "metric_gaps",
           "providers",
           "results"
         ]
@@ -7584,6 +8551,7 @@
                   "mfa_required",
                   "account_suspended",
                   "forbidden",
+                  "insufficient_scope",
                   "email_unverified",
                   "new_account_limit",
                   "authorization_pending",
@@ -7609,6 +8577,7 @@
                   "provider_error",
                   "feature_not_live",
                   "byok_key_missing",
+                  "grant_reference_conflict",
                   "provider_unavailable",
                   "billing_unavailable",
                   "invalid_signature",
@@ -7657,6 +8626,328 @@
           "error"
         ],
         "description": "Every error has this body. The HTTP status follows the code."
+      },
+      "A2aPart": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "text"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "data"
+              },
+              "data": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "kind",
+              "data"
+            ]
+          }
+        ],
+        "description": "A TextPart (text/plain) or a DataPart (application/json)."
+      },
+      "A2aMessage": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "message"
+          },
+          "messageId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "agent"
+            ]
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/A2aPart"
+            }
+          },
+          "contextId": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "metadata": {
+            "description": "metadata.skill picks the skill: \"run_code\" (the default), \"quote_sandbox\" or \"catalog\".",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "kind",
+          "messageId",
+          "role",
+          "parts"
+        ]
+      },
+      "A2aTask": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "task"
+          },
+          "id": {
+            "type": "string"
+          },
+          "contextId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "completed",
+                  "failed"
+                ]
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              "message": {
+                "description": "On failed: a DataPart { error } with the API error, and its text.",
+                "$ref": "#/components/schemas/A2aMessage"
+              }
+            },
+            "required": [
+              "state",
+              "timestamp"
+            ]
+          },
+          "artifacts": {
+            "description": "On completed: one artifact, a DataPart with the skill's output and a TextPart summary.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "artifactId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "parts": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/A2aPart"
+                  }
+                }
+              },
+              "required": [
+                "artifactId",
+                "name",
+                "parts"
+              ]
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/A2aMessage"
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "properties": {
+              "skill": {
+                "type": "string",
+                "enum": [
+                  "run_code",
+                  "quote_sandbox",
+                  "catalog"
+                ]
+              }
+            },
+            "required": [
+              "skill"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "contextId",
+          "status",
+          "history",
+          "metadata"
+        ],
+        "description": "An A2A Task. message/send answers once it is finished."
+      },
+      "A2aRequest": {
+        "type": "object",
+        "properties": {
+          "jsonrpc": {
+            "type": "string",
+            "const": "2.0"
+          },
+          "id": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "message/send",
+              "tasks/get",
+              "tasks/cancel"
+            ]
+          },
+          "params": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "$ref": "#/components/schemas/A2aMessage"
+                  },
+                  "configuration": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "message"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "historyLength": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "jsonrpc",
+          "id",
+          "method",
+          "params"
+        ],
+        "description": "A JSON-RPC 2.0 request: message/send takes { message }, tasks/get and tasks/cancel take { id }."
+      },
+      "A2aResponse": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "jsonrpc": {
+                "type": "string",
+                "const": "2.0"
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "result": {
+                "$ref": "#/components/schemas/A2aTask"
+              }
+            },
+            "required": [
+              "jsonrpc",
+              "id",
+              "result"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "jsonrpc": {
+                "type": "string",
+                "const": "2.0"
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "integer",
+                    "description": "-32700 parse, -32600 invalid request, -32601 method not found, -32602 invalid params, -32603 internal, -32000 API error (data is the Error body's error), -32001 task not found, -32002 task not cancelable, -32003 push notifications not supported, -32004 unsupported operation, -32005 content type not supported, -32007 no extended card."
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "data": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "code",
+                  "message"
+                ]
+              }
+            },
+            "required": [
+              "jsonrpc",
+              "id",
+              "error"
+            ]
+          }
+        ],
+        "description": "A JSON-RPC 2.0 response: result is the Task, or error."
       }
     }
   }

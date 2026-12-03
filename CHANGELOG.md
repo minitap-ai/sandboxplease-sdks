@@ -6,6 +6,7 @@ the new version.
 
 ## Unreleased
 
+- Capability types follow the API catalog: updated values and descriptions.
 - Catalog providers carry `docs_url`, `pricing_url` and `status_page` links.
 - miniSandbox is now called onshore.sh; the provider id stays `minisandbox` (`onshore` is accepted as an alias by
   the API).
