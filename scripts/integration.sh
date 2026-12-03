@@ -4,7 +4,8 @@
 # Needs SANDBOXPLEASE_BASE_URL and SANDBOXPLEASE_TEST_API_KEY. The e2e suites also need an API with simulated providers,
 # SANDBOXPLEASE_E2E_FAKE=1 and an unfunded SANDBOXPLEASE_TEST_BROKE_API_KEY. SANDBOXPLEASE_SURFACE_MANIFEST (the API's
 # surface-matrix.json) adds the surface check. SKIP_CAPABILITY_DRIFT=1 skips both checks, for an older SDK.
-# CAPABILITY_DRIFT_ADVISORY=1 turns capability type drift into a warning, while an API sync pull request carries the fix.
+# CAPABILITY_DRIFT_ADVISORY=1 turns drift in what the API sync pull request generates (capability types, response
+# fields) into a warning; hand-written surfaces (routes, request fields, prices) still fail.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 sdk_dir=$(cd "${1:-$here/..}" && pwd)
@@ -46,7 +47,7 @@ fi
 if [ "${REQUIRE_INTEGRATION_TESTS:-}" = 1 ] || [ -z "${SKIP_CAPABILITY_DRIFT:-}" ]; then
   python3 "$sdk_dir/scripts/gen_capabilities.py" --api "$SANDBOXPLEASE_BASE_URL" --check ${CAPABILITY_DRIFT_ADVISORY:+--advisory}
   if [ -n "${SANDBOXPLEASE_SURFACE_MANIFEST:-}" ]; then
-    python3 "$here/surface_check.py" "$SANDBOXPLEASE_SURFACE_MANIFEST" "$sdk_dir"
+    python3 "$here/surface_check.py" "$SANDBOXPLEASE_SURFACE_MANIFEST" "$sdk_dir" ${CAPABILITY_DRIFT_ADVISORY:+--advisory}
   fi
 fi
 (cd "$sdk_dir/typescript" && pnpm run build)

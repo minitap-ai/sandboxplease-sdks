@@ -26,26 +26,66 @@ def patterns(kind: str, name: str) -> dict[str, str]:
     return {"ts": rf"\b{n}\??:", "py": rf"\b{n}\s*:"}
 
 
-def missing(manifest: dict, ts: str, py: str) -> list[str]:
+def class_body(source: str, lang: str, name: str) -> str:
+    """The text of class `name`, up to the next top-level class; empty when the class does not exist."""
+    start = re.search(rf"^(export )?class {re.escape(name)}\b", source, re.M)
+    if not start:
+        return ""
+    end = re.compile(r"^(export )?class \w" if lang == "ts" else r"^class \w", re.M).search(source, start.end())
+    return source[start.end() : end.start() if end else len(source)]
+
+
+def has_route(source: str, lang: str, claim: str) -> bool:
+    if re.search(patterns("routes", claim)[lang], source):
+        return True
+    # `builds.create` is the method `create` of the class behind `sandbox.builds` (Builds, AsyncBuilds in Python).
+    namespace, _, method = claim.rpartition(".")
+    if not namespace or "." in namespace:
+        return False
+    cls = namespace[0].upper() + namespace[1:]
+    method_pattern = patterns("routes", method)[lang]
+    return any(re.search(method_pattern, class_body(source, lang, c)) for c in (cls, f"Async{cls}"))
+
+
+def missing(
+    manifest: dict, ts: str, py: str, kinds: tuple[str, ...] = ("request_fields", "routes", "response_fields", "prices")
+) -> list[str]:
     sources = {"ts": ts, "py": py}
     problems = []
-    for kind in ("request_fields", "routes", "response_fields", "prices"):
+    for kind in kinds:
         for name, surfaces in manifest.get(kind, {}).items():
             for lang in ("ts", "py"):
                 claim = surfaces[lang]
-                if isinstance(claim, str) and not re.search(patterns(kind, claim)[lang], sources[lang]):
+                if not isinstance(claim, str):
+                    continue
+                found = (
+                    has_route(sources[lang], lang, claim)
+                    if kind == "routes"
+                    else re.search(patterns(kind, claim)[lang], sources[lang])
+                )
+                if not found:
                     problems.append(f"{kind} {name}: {lang} has no `{claim}`")
     return problems
 
 
 def main() -> int:
-    manifest = json.loads(Path(sys.argv[1]).read_text())
-    sdk = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT
-    problems = missing(
-        manifest,
-        source(sdk / "typescript" / "src", ".ts"),
-        source(sdk / "python" / "src" / "sandboxplease", ".py"),
+    args = [a for a in sys.argv[1:] if a != "--advisory"]
+    advisory = "--advisory" in sys.argv[1:]
+    manifest = json.loads(Path(args[0]).read_text())
+    sdk = Path(args[1]) if len(args) > 1 else ROOT
+    ts = source(sdk / "typescript" / "src", ".ts")
+    py = source(sdk / "python" / "src" / "sandboxplease", ".py")
+    # Response fields come from the generated wire types, which the API sync pull request updates: with --advisory
+    # (the API's main is allowed to run ahead of that pull request) they only warn. Hand-written surfaces always fail.
+    strict_kinds = (
+        ("request_fields", "routes", "prices")
+        if advisory
+        else ("request_fields", "routes", "response_fields", "prices")
     )
+    problems = missing(manifest, ts, py, strict_kinds)
+    if advisory:
+        for problem in missing(manifest, ts, py, ("response_fields",)):
+            print(f"::warning::{problem} (the API sync pull request adds it)", file=sys.stderr)
     for problem in problems:
         print(problem, file=sys.stderr)
     if problems:
