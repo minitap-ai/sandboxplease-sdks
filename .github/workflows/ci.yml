@@ -67,7 +67,8 @@ jobs:
         run: pnpm audit --audit-level low
       - run: pnpm run lint
       - name: Response types match openapi.json (regenerate with `pnpm run types`)
-        run: pnpm run types --check
+        # The API sync's PR inlines a schema nobody classified yet (its body names it); every other PR must classify it.
+        run: pnpm run types --check ${{ github.head_ref == 'bot/api-sync' && '--lenient' || '' }}
       - run: pnpm run typecheck
       - run: pnpm run test
       - run: pnpm run build
@@ -147,7 +148,7 @@ jobs:
         if: steps.spec.outputs.ok
         working-directory: typescript
         run: |
-          pnpm run types
+          pnpm run types ${{ github.head_ref == 'bot/api-sync' && '--lenient' || '' }}
           pnpm run typecheck
       - name: Generate and typecheck the Python types
         if: steps.spec.outputs.ok

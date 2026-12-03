@@ -1,7 +1,7 @@
 // Writes src/wire.ts, the response types of the SDK, from the API's OpenAPI spec (../openapi.json).
 // `node scripts/gen-types.mjs --check` fails when src/wire.ts is stale. A schema the spec references but no list below
-// classifies fails the run; `--lenient` (the API sync) inlines it instead, so the sync still opens its PR, whose CI then
-// names the schema to classify.
+// classifies fails the run; `--lenient` (the API sync and the CI of its PR) inlines it instead with a warning, so a new
+// API schema never blocks the sync: the sync PR's body names it, and the next feature PR classifies it.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import openapiTS, { astToString } from "openapi-typescript";
@@ -28,6 +28,7 @@ const EXPORTED = {
   FileEntry: "FileEntry",
   KeyInfo: "KeyInfo",
   QuoteDeviceBilling: "QuoteDeviceBilling",
+  QuoteBuilderBilling: "QuoteBuilderBilling",
   TemplatePrice: "TemplatePrice",
   TemplateBilled: "TemplateBilled",
   QuoteCandidate: "QuoteCandidate",
