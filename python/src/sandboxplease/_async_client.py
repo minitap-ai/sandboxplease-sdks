@@ -41,6 +41,8 @@ from ._types import (
     ExecResult,
     GpuRequest,
     IosBuildOptions,
+    LiveViewKind,
+    LiveViewLink,
     ProviderPreferences,
 )
 from ._wire import (
@@ -409,6 +411,18 @@ class AsyncSandbox:
         Needs a provider with the ``fork`` or ``snapshot`` feature. The snapshot expires after 7 days.
         """
         return await self._http.json("POST", f"/v1/sandboxes/{self.id}/snapshot")
+
+    @surface_async
+    async def live_view(self, kind: LiveViewKind = "desktop", view_only: bool = False) -> LiveViewLink:
+        """A link for a person to watch and control the sandbox's desktop, or only its browser (``kind="browser"``),
+        live in their web browser. Give it to the human: it works for an hour and anyone with it sees the screen;
+        ``view_only=True`` lets them watch without mouse or keyboard.
+
+        Needs a sandbox with a desktop: create it with ``provider={"require": ["live_view"]}``, or with the desktop
+        template the catalog names.
+        """
+        body = {"kind": kind, "view_only": view_only}
+        return await self._http.json("POST", f"/v1/sandboxes/{self.id}/live-view", retry=True, json=body)
 
     @surface_async
     async def kill(self) -> None:

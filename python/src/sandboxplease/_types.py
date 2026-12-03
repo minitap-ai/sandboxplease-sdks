@@ -161,6 +161,20 @@ AnyProviderOptions = ProviderOptions | dict[str, dict[str, Any]]
 AnyExecOptions = ExecProviderOptions | dict[str, dict[str, Any]]
 
 
+LiveViewKind = Literal["desktop", "browser"]
+
+
+class LiveViewLink(TypedDict):
+    """What ``sandbox.live_view()`` returns: the link to give a person."""
+
+    url: str
+    """The page to give a person: it shows the live view."""
+    kind: LiveViewKind
+    view_only: bool
+    expires_at: str
+    """When the link stops opening new sessions, an ISO 8601 date."""
+
+
 class CustomSize(TypedDict):
     cpu: float
     memory_gb: float

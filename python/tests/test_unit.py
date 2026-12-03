@@ -501,6 +501,64 @@ async def test_async_client_starts_count_sandboxes_from_a_snapshot():
     assert [s.id for s in sandboxes] == ["sbx_1", "sbx_2"]
 
 
+LIVE_VIEW = {
+    "url": "https://sandboxplease.com/live/sbx_1#t=abc",
+    "kind": "browser",
+    "view_only": True,
+    "expires_at": "2026-12-03T13:00:00.000Z",
+}
+
+
+def test_asks_for_a_live_view_link_and_returns_it(monkeypatch: pytest.MonkeyPatch):
+    requests: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.url.path == "/v1/sandboxes":
+            return httpx.Response(201, json={"id": "sbx_1", "provider": "e2b"})
+        return httpx.Response(200, json=LIVE_VIEW)
+
+    sbx = _client(httpx.MockTransport(handle), monkeypatch).sandboxes.create()
+    assert sbx.live_view(kind="browser", view_only=True) == LIVE_VIEW
+    assert sbx.live_view()
+    assert [f"{r.method} {r.url.path}" for r in requests[1:]] == ["POST /v1/sandboxes/sbx_1/live-view"] * 2
+    assert [json.loads(r.content) for r in requests[1:]] == [
+        {"kind": "browser", "view_only": True},
+        {"kind": "desktop", "view_only": False},
+    ]
+
+
+def test_a_sandbox_without_a_desktop_refuses_a_live_view_with_the_api_hint(monkeypatch: pytest.MonkeyPatch):
+    error = {"code": "unsupported", "message": "e2b has no live view", "hint": "Create the sandbox with ..."}
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/sandboxes":
+            return httpx.Response(201, json={"id": "sbx_1", "provider": "e2b"})
+        return httpx.Response(400, json={"error": error})
+
+    sbx = _client(httpx.MockTransport(handle), monkeypatch).sandboxes.create()
+    with pytest.raises(SandboxPleaseError) as raised:
+        sbx.live_view()
+    assert (raised.value.status, raised.value.code, raised.value.hint) == (400, "unsupported", error["hint"])
+
+
+@pytest.mark.anyio
+async def test_async_client_asks_for_a_live_view_link():
+    paths: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        if request.url.path == "/v1/sandboxes":
+            return httpx.Response(201, json={"id": "sbx_1", "provider": "e2b"})
+        return httpx.Response(200, json=LIVE_VIEW)
+
+    async with AsyncSandboxPlease("sp-test", base_url="http://api.test") as sp:
+        sp._client._transport = httpx.MockTransport(handle)  # pyright: ignore[reportPrivateUsage]
+        sbx = await sp.sandboxes.create()
+        assert await sbx.live_view(kind="browser", view_only=True) == LIVE_VIEW
+    assert paths == ["/v1/sandboxes", "/v1/sandboxes/sbx_1/live-view"]
+
+
 def test_an_expired_snapshot_raises_not_found(monkeypatch: pytest.MonkeyPatch):
     expired = {"error": {"code": "snapshot_expired", "message": "Snapshot snap_1 expired"}}
     sp = _client(httpx.MockTransport(lambda _: httpx.Response(410, json=expired)), monkeypatch)
