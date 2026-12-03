@@ -27,7 +27,7 @@ class KillAllResult(TypedDict):
 
 class KeyInfo(TypedDict):
     """
-    This key's account balance and what is left of its credit limit. Limits are null when the key has none.
+    This key's account balance, what is left of its credit limit, and the OAuth scopes it carries (every scope for a key from the dashboard or sp login). Limits are null when the key has none.
     """
 
     name: str
@@ -36,6 +36,7 @@ class KeyInfo(TypedDict):
     limit_remaining_usd: float | None
     usage_usd: float
     limit_reset: str | None
+    scopes: list[Literal["sandboxes:read", "sandboxes:write", "account:read"]]
 
 
 class NotSupportedItem(TypedDict):
@@ -107,6 +108,15 @@ class ListPrice(TypedDict):
     usd_per_eur: float
 
 
+class UsdList(TypedDict):
+    """
+    The provider's USD list, for accounts it bills in dollars, when SandboxPlease is billed from its euro list (`list_price`): for reference, never billed.
+    """
+
+    per_vcpu_hour: float
+    per_gb_hour: float
+
+
 class ColdStartSources(TypedDict):
     probes: int
     traffic: int
@@ -117,6 +127,26 @@ class UpcomingSize(TypedDict):
     cpu: float
     memory_gb: float
     price_per_hour: float
+
+
+class Cpu(TypedDict):
+    min: float
+    max: float
+
+
+class MemoryGb(TypedDict):
+    min: float
+    max: float
+
+
+class SizeRange(TypedDict):
+    """
+    Any vCPU and memory within these bounds, as the provider states them; a custom size up to the max routes here. null when it lists only fixed sizes.
+    """
+
+    cpu: Cpu
+    memory_gb: MemoryGb
+    source: str
 
 
 class BaseImageProvider(TypedDict):
@@ -399,7 +429,7 @@ class Attempt(TypedDict):
 class Device(TypedDict):
     id: NotRequired[str]
     """
-    Names the device to miniSandbox's device tool inside the sandbox. Absent while the sandbox is paused: the pause released the device and resume boots a new one of the same kind.
+    Names the device to onshore.sh's device tool inside the sandbox. Absent while the sandbox is paused: the pause released the device and resume boots a new one of the same kind.
     """
     kind: DeviceKind
     model: NotRequired[str]
@@ -490,7 +520,7 @@ class CatalogProvider(TypedDict):
     """
     features: list[Literal["pause", "ports", "fork", "snapshot", "custom_image"]]
     capabilities: CatalogCapabilities
-    isolation: Literal["microvm", "gvisor", "container"]
+    isolation: Literal["microvm", "vm", "gvisor", "container"]
     regions: list[str]
     beta: bool
     new: bool
@@ -511,6 +541,14 @@ class CatalogProvider(TypedDict):
     GPUs the gpu parameter attaches on this provider, empty when none.
     """
     list_price: ListPrice | None
+    list_price_is_maximum: bool
+    """
+    The provider bills only the vCPU and memory a sandbox uses, so its list price is a maximum; SandboxPlease bills the list price of the size.
+    """
+    usd_list: UsdList | None
+    """
+    The provider's USD list, for accounts it bills in dollars, when SandboxPlease is billed from its euro list (`list_price`): for reference, never billed.
+    """
     billed_per: QuoteBilledPer
     unmetered_charges: list[str]
     security: dict[str, Any] | None
@@ -532,9 +570,21 @@ class CatalogProvider(TypedDict):
     cold_start_samples: int
     cold_start_sources: ColdStartSources
     uptime_30d: float | None
+    uptime_samples: int
+    """
+    The probes uptime_30d counts.
+    """
+    tracked_since: str | None
+    """
+    When SandboxPlease started probing the provider, while that is under 30 days ago; null after.
+    """
     own_sizes: bool
     sizes: list[CatalogSize]
     upcoming_sizes: list[UpcomingSize]
+    size_range: SizeRange | None
+    """
+    Any vCPU and memory within these bounds, as the provider states them; a custom size up to the max routes here. null when it lists only fixed sizes.
+    """
 
 
 class TemplatePrice(TypedDict):

@@ -164,9 +164,9 @@ class CapabilityRequirements(TypedDict, total=False):
     extend_timeout: Literal[True]
     """Extend a running sandbox: Push back a running sandbox's deadline without restarting it."""
     vcpu: float
-    """Max vCPU: The most vCPUs one sandbox gets through SandboxPlease. Minimum, in vCPUs."""
+    """Max vCPU: The most vCPUs one sandbox gets at the provider; the SandboxPlease line says how many we route. Minimum, in vCPUs."""
     memory_gb: float
-    """Max memory: The most memory one sandbox gets through SandboxPlease. Minimum, in GB."""
+    """Max memory: The most memory one sandbox gets at the provider; the SandboxPlease line says how much we route. Minimum, in GB."""
     disk_gb: float
     """Disk: Writable disk in a sandbox at the largest size. Minimum, in GB."""
     gpu: Literal[
@@ -254,10 +254,12 @@ class CapabilityRequirements(TypedDict, total=False):
     code_interpreter: Literal[True]
     """Code interpreter: A Jupyter-style kernel that keeps state between runs and returns rich results."""
     mobile_devices: Literal[True]
-    """Mobile devices: Attach Android and iOS devices to the sandbox. Only miniSandbox sandboxes take devices."""
-    isolation: Literal["microvm", "gvisor", "container"]
+    """Mobile devices: Attach Android and iOS devices to the sandbox. Only onshore.sh sandboxes take devices."""
+    isolation: Literal["microvm", "vm", "gvisor", "container"]
     """Isolation: What separates your sandbox from others on the same machine, strongest first. Ranked best first: asking for one accepts it or better."""
-    regions: Literal["eu", "us", "asia", "any", True]
+    regions: Literal[
+        "eu", "uk", "us", "canada", "latin_america", "asia", "oceania", "middle_east", "africa", "any", True
+    ]
     """Regions: Where sandboxes run. ``"any"`` (or ``true``) accepts any value."""
     locations: str | Literal[True]
     """Data centers: The cities sandboxes run in. ``"any"`` (or ``true``) accepts any value."""
@@ -276,7 +278,7 @@ class CapabilityRequirements(TypedDict, total=False):
     self_hosted: Literal[True]
     """Self-hosted: Run the provider in your own cloud account or on premises."""
     concurrency: float
-    """Concurrent sandboxes: How many sandboxes can run at once on the account SandboxPlease runs them on. Minimum, in sandboxes."""
+    """Concurrent sandboxes: How many sandboxes an account can run at once at the provider; the SandboxPlease line is our account's. Minimum, in sandboxes."""
     create_rate: float
     """Create rate: How many sandboxes the provider lets an account start per minute. Minimum, in per minute."""
     max_exec_timeout_s: float
@@ -390,8 +392,8 @@ class CapabilityValues(TypedDict):
     browser: bool
     code_interpreter: bool
     mobile_devices: bool
-    isolation: Literal["microvm", "gvisor", "container"]
-    regions: list[Literal["eu", "us", "asia"]]
+    isolation: Literal["microvm", "vm", "gvisor", "container"]
+    regions: list[Literal["eu", "uk", "us", "canada", "latin_america", "asia", "oceania", "middle_east", "africa"]]
     locations: list[str]
     eu_data_residency: bool
     soc2: bool

@@ -125,7 +125,7 @@ export interface CapabilityRequirements {
     internet?: "open" | "developer" | "registries" | "none" | true;
     ipv6?: true;
     iso27001?: true;
-    isolation?: "microvm" | "gvisor" | "container";
+    isolation?: "microvm" | "vm" | "gvisor" | "container";
     languages?: "python" | "node" | "bun" | "deno" | "go" | "rust" | "java" | "ruby" | "php" | "any" | true;
     locations?: string | true;
     log_streaming?: true;
@@ -144,7 +144,7 @@ export interface CapabilityRequirements {
     ports?: true;
     private_networking?: true;
     pty?: true;
-    regions?: "eu" | "us" | "asia" | "any" | true;
+    regions?: "eu" | "uk" | "us" | "canada" | "latin_america" | "asia" | "oceania" | "middle_east" | "africa" | "any" | true;
     registries?: true;
     root?: true;
     secret_store?: true;
@@ -238,7 +238,7 @@ export interface CapabilityValues {
     // (undocumented)
     iso27001: boolean;
     // (undocumented)
-    isolation: "microvm" | "gvisor" | "container";
+    isolation: "microvm" | "vm" | "gvisor" | "container";
     // (undocumented)
     languages: ("python" | "node" | "bun" | "deno" | "go" | "rust" | "java" | "ruby" | "php")[];
     // (undocumented)
@@ -276,7 +276,7 @@ export interface CapabilityValues {
     // (undocumented)
     pty: boolean;
     // (undocumented)
-    regions: ("eu" | "us" | "asia")[];
+    regions: ("eu" | "uk" | "us" | "canada" | "latin_america" | "asia" | "oceania" | "middle_east" | "africa")[];
     // (undocumented)
     root: boolean;
     // (undocumented)
@@ -423,7 +423,7 @@ export interface CatalogProvider {
     // (undocumented)
     id: string;
     // (undocumented)
-    isolation: "microvm" | "gvisor" | "container";
+    isolation: "microvm" | "vm" | "gvisor" | "container";
     // (undocumented)
     list_price: {
         currency: "EUR";
@@ -431,6 +431,7 @@ export interface CatalogProvider {
         per_gb_hour: number;
         usd_per_eur: number;
     } | null;
+    list_price_is_maximum: boolean;
     // (undocumented)
     max_lifetime_on_our_plan: boolean;
     // (undocumented)
@@ -450,6 +451,17 @@ export interface CatalogProvider {
     regions: string[];
     // (undocumented)
     security: Record<string, unknown> | null;
+    size_range: {
+        cpu: {
+            min: number;
+            max: number;
+        };
+        memory_gb: {
+            min: number;
+            max: number;
+        };
+        source: string;
+    } | null;
     // (undocumented)
     sizes: {
         name: string;
@@ -463,6 +475,7 @@ export interface CatalogProvider {
     // (undocumented)
     statement: Record<string, unknown> | null;
     status_page: string | null;
+    tracked_since: string | null;
     // (undocumented)
     unmetered_charges: string[];
     // (undocumented)
@@ -474,6 +487,11 @@ export interface CatalogProvider {
     }[];
     // (undocumented)
     uptime_30d: number | null;
+    uptime_samples: number;
+    usd_list: {
+        per_vcpu_hour: number;
+        per_gb_hour: number;
+    } | null;
     // (undocumented)
     verified_at: string | null;
     website: string;
@@ -774,6 +792,8 @@ export interface KeyInfo {
     limit_reset: string | null;
     // (undocumented)
     name: string;
+    // (undocumented)
+    scopes: ("sandboxes:read" | "sandboxes:write" | "account:read")[];
     // (undocumented)
     usage_usd: number;
 }
@@ -1396,7 +1416,7 @@ export interface VercelOptions extends CommonProviderOptions {
 }
 
 // @public (undocumented)
-export const VERSION = "0.5.1";
+export const VERSION = "0.6.0";
 
 // (No @packageDocumentation comment for this package)
 

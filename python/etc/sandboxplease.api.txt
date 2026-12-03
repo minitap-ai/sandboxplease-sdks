@@ -109,7 +109,7 @@ CapabilityRequirements.inbound_auth: Literal[True]
 CapabilityRequirements.internet: Literal['open', 'developer', 'registries', 'none', True]
 CapabilityRequirements.ipv6: Literal[True]
 CapabilityRequirements.iso27001: Literal[True]
-CapabilityRequirements.isolation: Literal['microvm', 'gvisor', 'container']
+CapabilityRequirements.isolation: Literal['microvm', 'vm', 'gvisor', 'container']
 CapabilityRequirements.languages: Literal['python', 'node', 'bun', 'deno', 'go', 'rust', 'java', 'ruby', 'php', 'any', True]
 CapabilityRequirements.locations: str | Literal[True]
 CapabilityRequirements.log_streaming: Literal[True]
@@ -128,7 +128,7 @@ CapabilityRequirements.persistent_volumes: Literal[True]
 CapabilityRequirements.ports: Literal[True]
 CapabilityRequirements.private_networking: Literal[True]
 CapabilityRequirements.pty: Literal[True]
-CapabilityRequirements.regions: Literal['eu', 'us', 'asia', 'any', True]
+CapabilityRequirements.regions: Literal['eu', 'uk', 'us', 'canada', 'latin_america', 'asia', 'oceania', 'middle_east', 'africa', 'any', True]
 CapabilityRequirements.registries: Literal[True]
 CapabilityRequirements.root: Literal[True]
 CapabilityRequirements.secret_store: Literal[True]
@@ -183,7 +183,7 @@ CapabilityValues.inbound_auth: bool
 CapabilityValues.internet: Literal['open', 'developer', 'registries', 'none']
 CapabilityValues.ipv6: bool
 CapabilityValues.iso27001: bool
-CapabilityValues.isolation: Literal['microvm', 'gvisor', 'container']
+CapabilityValues.isolation: Literal['microvm', 'vm', 'gvisor', 'container']
 CapabilityValues.languages: list[Literal['python', 'node', 'bun', 'deno', 'go', 'rust', 'java', 'ruby', 'php']]
 CapabilityValues.locations: list[str]
 CapabilityValues.log_streaming: bool
@@ -202,7 +202,7 @@ CapabilityValues.persistent_volumes: bool
 CapabilityValues.ports: bool
 CapabilityValues.private_networking: bool
 CapabilityValues.pty: bool
-CapabilityValues.regions: list[Literal['eu', 'us', 'asia']]
+CapabilityValues.regions: list[Literal['eu', 'uk', 'us', 'canada', 'latin_america', 'asia', 'oceania', 'middle_east', 'africa']]
 CapabilityValues.root: bool
 CapabilityValues.secret_store: bool
 CapabilityValues.self_hosted: bool
@@ -571,8 +571,9 @@ CatalogProvider.docs_url: str | None
 CatalogProvider.features: list[Literal['pause', 'ports', 'fork', 'snapshot', 'custom_image']]
 CatalogProvider.gpus: list[CatalogGpu]
 CatalogProvider.id: str
-CatalogProvider.isolation: Literal['microvm', 'gvisor', 'container']
+CatalogProvider.isolation: Literal['microvm', 'vm', 'gvisor', 'container']
 CatalogProvider.list_price: ListPrice | None
+CatalogProvider.list_price_is_maximum: bool
 CatalogProvider.max_lifetime_on_our_plan: bool
 CatalogProvider.max_lifetime_s: int
 CatalogProvider.name: str
@@ -583,12 +584,16 @@ CatalogProvider.pricing_url: str | None
 CatalogProvider.proven_at: str | None
 CatalogProvider.regions: list[str]
 CatalogProvider.security: dict[str, Any] | None
+CatalogProvider.size_range: SizeRange | None
 CatalogProvider.sizes: list[CatalogSize]
 CatalogProvider.statement: dict[str, Any] | None
 CatalogProvider.status_page: str | None
+CatalogProvider.tracked_since: str | None
 CatalogProvider.unmetered_charges: list[str]
 CatalogProvider.upcoming_sizes: list[UpcomingSize]
 CatalogProvider.uptime_30d: float | None
+CatalogProvider.uptime_samples: int
+CatalogProvider.usd_list: UsdList | None
 CatalogProvider.verified_at: str | None
 CatalogProvider.website: str
 class CatalogSize(TypedDict)
@@ -602,6 +607,9 @@ CatalogSize.verified: bool
 class ColdStartSources(TypedDict)
 ColdStartSources.probes: int
 ColdStartSources.traffic: int
+class Cpu(TypedDict)
+Cpu.max: float
+Cpu.min: float
 class CreditsPaused(TypedDict)
 CreditsPaused.reason: str
 class Device(TypedDict)
@@ -626,6 +634,7 @@ KeyInfo.credit_limit_usd: float | None
 KeyInfo.limit_remaining_usd: float | None
 KeyInfo.limit_reset: str | None
 KeyInfo.name: str
+KeyInfo.scopes: list[Literal['sandboxes:read', 'sandboxes:write', 'account:read']]
 KeyInfo.usage_usd: float
 class KillAllResult(TypedDict)
 KillAllResult.killed: int
@@ -637,6 +646,9 @@ ListPrice.currency: Literal['EUR']
 ListPrice.per_gb_hour: float
 ListPrice.per_vcpu_hour: float
 ListPrice.usd_per_eur: float
+class MemoryGb(TypedDict)
+MemoryGb.max: float
+MemoryGb.min: float
 class NetworkAllow(TypedDict)
 NetworkAllow.allow: list[str]
 NetworkPolicy = Literal['allow-all', 'deny-all'] | NetworkAllow
@@ -744,6 +756,10 @@ SandboxSize.cpu: float
 SandboxSize.memory_gb: float
 SandboxSize.name: str
 SizeName = Literal['small', 'standard', 'large']
+class SizeRange(TypedDict)
+SizeRange.cpu: Cpu
+SizeRange.memory_gb: MemoryGb
+SizeRange.source: str
 class Skipped(TypedDict)
 Skipped.provider: str
 Skipped.reason: str
@@ -816,3 +832,6 @@ UpcomingSize.cpu: float
 UpcomingSize.memory_gb: float
 UpcomingSize.name: str
 UpcomingSize.price_per_hour: float
+class UsdList(TypedDict)
+UsdList.per_gb_hour: float
+UsdList.per_vcpu_hour: float

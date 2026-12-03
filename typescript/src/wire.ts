@@ -63,7 +63,7 @@ export interface Gpu {
 }
 
 export interface Device {
-  /** Names the device to miniSandbox's device tool inside the sandbox. Absent while the sandbox is paused: the pause released the device and resume boots a new one of the same kind. */
+  /** Names the device to onshore.sh's device tool inside the sandbox. Absent while the sandbox is paused: the pause released the device and resume boots a new one of the same kind. */
   id?: string;
   kind: DeviceKind;
   model?: string;
@@ -200,7 +200,7 @@ export interface FileEntry {
   type: "file" | "dir";
 }
 
-/** This key's account balance and what is left of its credit limit. Limits are null when the key has none. */
+/** This key's account balance, what is left of its credit limit, and the OAuth scopes it carries (every scope for a key from the dashboard or sp login). Limits are null when the key has none. */
 export interface KeyInfo {
   name: string;
   balance_usd: number;
@@ -208,6 +208,7 @@ export interface KeyInfo {
   limit_remaining_usd: number | null;
   usage_usd: number;
   limit_reset: string | null;
+  scopes: ("sandboxes:read" | "sandboxes:write" | "account:read")[];
 }
 
 export interface QuoteDeviceBilling {
@@ -395,7 +396,7 @@ export interface CatalogProvider {
   status_page: string | null;
   features: ("pause" | "ports" | "fork" | "snapshot" | "custom_image")[];
   capabilities: CatalogCapabilities;
-  isolation: "microvm" | "gvisor" | "container";
+  isolation: "microvm" | "vm" | "gvisor" | "container";
   regions: string[];
   beta: boolean;
   new: boolean;
@@ -418,6 +419,13 @@ export interface CatalogProvider {
     per_vcpu_hour: number;
     per_gb_hour: number;
     usd_per_eur: number;
+  } | null;
+  /** The provider bills only the vCPU and memory a sandbox uses, so its list price is a maximum; SandboxPlease bills the list price of the size. */
+  list_price_is_maximum: boolean;
+  /** The provider's USD list, for accounts it bills in dollars, when SandboxPlease is billed from its euro list (`list_price`): for reference, never billed. */
+  usd_list: {
+    per_vcpu_hour: number;
+    per_gb_hour: number;
   } | null;
   billed_per: {
     increment_s: number;
@@ -450,6 +458,10 @@ export interface CatalogProvider {
     traffic: number;
   };
   uptime_30d: number | null;
+  /** The probes uptime_30d counts. */
+  uptime_samples: number;
+  /** When SandboxPlease started probing the provider, while that is under 30 days ago; null after. */
+  tracked_since: string | null;
   own_sizes: boolean;
   sizes: {
     name: string;
@@ -468,6 +480,18 @@ export interface CatalogProvider {
     memory_gb: number;
     price_per_hour: number;
   }[];
+  /** Any vCPU and memory within these bounds, as the provider states them; a custom size up to the max routes here. null when it lists only fixed sizes. */
+  size_range: {
+    cpu: {
+      min: number;
+      max: number;
+    };
+    memory_gb: {
+      min: number;
+      max: number;
+    };
+    source: string;
+  } | null;
 }
 
 export interface CatalogDevice {
