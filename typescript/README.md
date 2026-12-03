@@ -160,6 +160,32 @@ const phone = devices.find((d) => d.kind === "android_phone");
 console.log(`${phone?.label}: $${phone?.price_per_minute}/min`);
 ```
 
+## App builds
+
+An onshore.sh sandbox builds an Android or iOS app from a project folder inside it and installs it on the sandbox's
+device. A sandbox with devices runs there; without devices, create it with `sandbox: "minisandbox"`. Other providers
+throw `InvalidRequestError` with code `feature_not_supported`.
+
+```ts
+await using sbx = await sp.sandboxes.create({ devices: [{ kind: "android_phone" }] });
+const started = await sbx.builds.create({ platform: "android", path: "/home/user/app" });
+console.log(started.excluded); // secret-like files not sent to the builder, e.g. [".env"]
+const build = await sbx.builds.wait(started.id, { timeoutMs: 30 * 60_000 });
+if (build.status === "succeeded") console.log(`Installed on ${build.installed_on} in ${build.duration_s}s`);
+else console.log(build.errors, await sbx.builds.logs(build.id));
+```
+
+`android: { task, module }` and `ios: { scheme, workspace, project, configuration, expo_app_dir }` pick what to build
+(`assembleDebug` and `Debug` by default; iOS builds run on the simulator). `install: "none"` skips the install, a
+device id picks the device. A second build on the same platform throws `build_busy` while one runs: pass
+`replace: true` to cancel the first. `wait()` reads the build every 3 seconds and throws `wait_timeout` when its
+timeout passes, leaving the build running; `sbx.builds.cancel(id)` stops it.
+
+The first build of a platform starts a builder, billed per started minute on credits at onshore.sh's list price, a
+higher price in a minute where a build ran than when idle, until 10 minutes without a build. `sbx.builds.list()`
+returns the builds and the builders with their `price_per_minute` and `cost`. On your own onshore.sh key, onshore.sh
+bills the builder to your account and SandboxPlease bills nothing for it. Guide: https://sandboxplease.com/docs/builds
+
 ## Errors
 
 Every error extends `SandboxPleaseError` and prints what to do next:

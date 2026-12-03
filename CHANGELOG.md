@@ -7,6 +7,10 @@ the new version.
 ## Unreleased
 
 - Capability types follow the API catalog: updated values and descriptions.
+- App builds: `sandbox.builds.create()` builds an Android or iOS app from a folder in an onshore.sh sandbox and
+  installs it on its device; `get`, `list` (builds and builders with their price and cost), `logs`, `cancel` and
+  `wait`, which polls until the build ended and throws `wait_timeout` without cancelling it. `feature_not_supported`
+  is an `InvalidRequestError`.
 - Catalog providers carry `docs_url`, `pricing_url` and `status_page` links.
 - miniSandbox is now called onshore.sh; the provider id stays `minisandbox` (`onshore` is accepted as an alias by
   the API).

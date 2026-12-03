@@ -36,6 +36,7 @@ RENAMED = {"BilledPer": "QuoteBilledPer"}
 # want to name. A type the spec does not have yet is left out, so it can be listed before the API sync brings it.
 PUBLIC = (
     "BaseImage",
+    "CatalogBuilder",
     "CatalogDevice",
     "Device",
     "DeviceKind",

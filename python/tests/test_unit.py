@@ -13,6 +13,7 @@ from sandboxplease import (
     ExecResult,
     FeatureNotLiveError,
     InsufficientCreditsError,
+    InvalidRequestError,
     KeyLimitError,
     KeyPolicyError,
     NoEligibleProviderError,
@@ -523,3 +524,127 @@ def test_exec_stream_error_keeps_the_events_code_hint_and_request_id():
     assert raised.value.hint == "Run it again"
     assert raised.value.request_id == "req_1"
     assert isinstance(error_from_stream_event({"message": "e2b: boom"}), ProviderError)
+
+
+def _build(status: str, **extra: object) -> dict[str, object]:
+    unknown = ("started_at", "ended_at", "duration_s", "incremental", "exit_code", "installed_on", "install_error")
+    return {
+        "id": "bld_1",
+        "sandbox_id": "sbx_1",
+        "platform": "android",
+        "status": status,
+        "created_at": "2026-12-03T10:00:00Z",
+        **dict.fromkeys(unknown),
+        "cancel_reason": None,
+        "error": None,
+        **extra,
+    }
+
+
+def test_builds_send_the_api_field_names_and_read_the_build_its_list_log_and_cancel(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    requests: list[tuple[str, object]] = []
+    listed = {"builds": [_build("running")], "builders": []}
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(
+            (f"{request.method} {request.url.path}", json.loads(request.content) if request.content else None)
+        )
+        path = request.url.path
+        if path == "/v1/sandboxes":
+            return httpx.Response(201, json={"id": "sbx_1", "provider": "minisandbox"})
+        if request.method == "POST" and path.endswith("/builds"):
+            return httpx.Response(202, json={**_build("syncing"), "excluded": [".env"]})
+        if path.endswith("/cancel"):
+            return httpx.Response(200, json=_build("cancelled", cancel_reason="user"))
+        if path.endswith("/logs"):
+            return httpx.Response(200, text="BUILD SUCCESSFUL\n")
+        if path.endswith("/builds"):
+            return httpx.Response(200, json=listed)
+        return httpx.Response(200, json=_build("running"))
+
+    sbx = _client(httpx.MockTransport(handle), monkeypatch).sandboxes.create()
+    started = sbx.builds.create(
+        "ios", "/home/user/app", install="none", timeout=600, include_secrets=True, ios={"expo_app_dir": "apps/mobile"}
+    )
+    assert started.get("excluded") == [".env"]
+    assert sbx.builds.get("bld_1")["status"] == "running"
+    assert sbx.builds.list() == listed
+    assert sbx.builds.logs("bld_1") == "BUILD SUCCESSFUL\n"
+    assert sbx.builds.cancel("bld_1")["cancel_reason"] == "user"
+    assert requests[1:] == [
+        (
+            "POST /v1/sandboxes/sbx_1/builds",
+            {
+                "platform": "ios",
+                "path": "/home/user/app",
+                "install": "none",
+                "timeout_s": 600,
+                "include_secrets": True,
+                "ios": {"expo_app_dir": "apps/mobile"},
+            },
+        ),
+        ("GET /v1/sandboxes/sbx_1/builds/bld_1", None),
+        ("GET /v1/sandboxes/sbx_1/builds", None),
+        ("GET /v1/sandboxes/sbx_1/builds/bld_1/logs", None),
+        ("POST /v1/sandboxes/sbx_1/builds/bld_1/cancel", None),
+    ]
+
+
+def test_build_wait_returns_the_ended_build_or_raises_wait_timeout_without_cancelling(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    statuses = iter(["syncing", "running", "failed"])
+    paths: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        if request.url.path == "/v1/sandboxes":
+            return httpx.Response(201, json={"id": "sbx_1", "provider": "minisandbox"})
+        if request.url.path.endswith("/bld_1"):
+            return httpx.Response(200, json=_build(next(statuses), errors=[], log_tail="x"))
+        return httpx.Response(200, json=_build("running"))
+
+    sbx = _client(httpx.MockTransport(handle), monkeypatch).sandboxes.create()
+    assert sbx.builds.wait("bld_1", interval=0.001)["status"] == "failed"
+    with pytest.raises(SandboxPleaseError) as raised:
+        sbx.builds.wait("bld_2", timeout=0.02, interval=0.005)
+    assert (raised.value.status, raised.value.code) == (0, "wait_timeout")
+    assert not [p for p in paths if p.endswith("/cancel")]
+
+
+def test_build_refusals_raise_typed_errors(monkeypatch: pytest.MonkeyPatch):
+    refusals = iter([(422, "feature_not_supported"), (409, "build_busy")])
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/sandboxes":
+            return httpx.Response(201, json={"id": "sbx_1", "provider": "e2b"})
+        status, code = next(refusals)
+        return httpx.Response(status, json={"error": {"code": code, "message": code}})
+
+    sbx = _client(httpx.MockTransport(handle), monkeypatch).sandboxes.create()
+    with pytest.raises(InvalidRequestError):
+        sbx.builds.create("android", "/app")
+    with pytest.raises(SandboxPleaseError) as busy:
+        sbx.builds.create("android", "/app")
+    assert (busy.value.status, busy.value.code) == (409, "build_busy")
+
+
+@pytest.mark.anyio
+async def test_async_client_builds_and_waits():
+    statuses = iter(["running", "succeeded"])
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/sandboxes":
+            return httpx.Response(201, json={"id": "sbx_1", "provider": "minisandbox"})
+        if request.method == "POST":
+            return httpx.Response(202, json={**_build("starting"), "excluded": []})
+        return httpx.Response(200, json=_build(next(statuses), installed_on="dev_1"))
+
+    async with AsyncSandboxPlease("sp-test", base_url="http://api.test") as sp:
+        sp._client._transport = httpx.MockTransport(handle)  # pyright: ignore[reportPrivateUsage]
+        sbx = await sp.sandboxes.create()
+        started = await sbx.builds.create("android", "/app", android={"task": "assembleRelease"})
+        done = await sbx.builds.wait(started["id"], interval=0.001)
+    assert (done["status"], done["installed_on"]) == ("succeeded", "dev_1")

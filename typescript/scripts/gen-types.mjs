@@ -39,6 +39,7 @@ const EXPORTED = {
   CatalogAccess: "CatalogAccess",
   CatalogProvider: "CatalogProvider",
   CatalogDevice: "CatalogDevice",
+  CatalogBuilder: "CatalogBuilder",
   Catalog: "Catalog",
   BaseImage: "BaseImage",
   Template: "Template",

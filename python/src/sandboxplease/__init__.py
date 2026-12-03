@@ -1,5 +1,5 @@
 from . import _wire
-from ._async_client import AsyncSandbox, AsyncSandboxPlease
+from ._async_client import AsyncBuilds, AsyncSandbox, AsyncSandboxPlease
 from ._capabilities import (
     CapabilityFact,
     CapabilityGroup,
@@ -9,7 +9,7 @@ from ._capabilities import (
     CatalogCapabilities,
     RequireName,
 )
-from ._client import Sandbox, SandboxPlease
+from ._client import Builds, Sandbox, SandboxPlease
 from ._errors import (
     APIConnectionError,
     AuthenticationError,
@@ -31,7 +31,15 @@ from ._errors import (
     UpgradeRequiredError,
 )
 from ._types import (
+    AndroidBuildOptions,
     BlaxelOptions,
+    Build,
+    Builder,
+    BuilderPrice,
+    BuildError,
+    BuildList,
+    BuildPlatform,
+    BuildStatus,
     CodeSandboxOptions,
     CustomSize,
     DaytonaOptions,
@@ -41,6 +49,7 @@ from ._types import (
     ExecResult,
     Feature,
     GpuRequest,
+    IosBuildOptions,
     ModalOptions,
     NorthflankOptions,
     ProviderOptions,
@@ -51,6 +60,17 @@ from ._types import (
 from ._wire import *  # noqa: F403
 
 __all__ = [
+    "AndroidBuildOptions",
+    "AsyncBuilds",
+    "Build",
+    "BuildError",
+    "BuildList",
+    "BuildPlatform",
+    "BuildStatus",
+    "Builder",
+    "BuilderPrice",
+    "Builds",
+    "IosBuildOptions",
     "CapabilityFact",
     "CapabilityGroup",
     "CapabilityId",

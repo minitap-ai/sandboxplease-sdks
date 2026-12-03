@@ -1,8 +1,12 @@
-import { AuthenticationError, CommandError, errorFromStreamEvent, surface } from "./errors.js";
+import { AuthenticationError, CommandError, errorFromStreamEvent, SandboxPleaseError, surface } from "./errors.js";
 import { Http } from "./http.js";
 import { ndjson } from "./ndjson.js";
 import type {
   BaseImage,
+  Build,
+  BuildCreateOptions,
+  BuildList,
+  BuildWaitOptions,
   Catalog,
   CreateSandboxesParams,
   CreateSandboxParams,
@@ -43,6 +47,7 @@ export class Sandbox {
   info: SandboxInfo;
   readonly files: Files;
   readonly ports: Ports;
+  readonly builds: Builds;
 
   constructor(
     private readonly http: Http,
@@ -52,6 +57,7 @@ export class Sandbox {
     this.info = info;
     this.files = new Files(http, `/v1/sandboxes/${info.id}/files`);
     this.ports = new Ports(http, `/v1/sandboxes/${info.id}/ports`);
+    this.builds = new Builds(http, `/v1/sandboxes/${info.id}/builds`);
   }
 
   /** Provider the router picked, e.g. `"e2b"`. */
@@ -250,6 +256,82 @@ export class Ports {
   /** Public URL that reaches `port` inside the sandbox. Needs a provider with the `ports` feature. */
   url(port: number): Promise<string> {
     return surface(this.http.json<{ url: string }>("GET", `${this.base}/${port}`, { retry: true }).then((r) => r.url));
+  }
+}
+
+const ENDED = new Set<Build["status"]>(["succeeded", "failed", "cancelled", "timed_out", "lost"]);
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Android and iOS app builds from source in the sandbox, installed on its device. Only onshore.sh sandboxes build
+ * apps: a sandbox with devices runs there, or create it with `sandbox: "minisandbox"`. A builder bills per started minute from its
+ * first build until 10 minutes without a build; `list()` shows its price and cost.
+ */
+export class Builds {
+  constructor(
+    private readonly http: Http,
+    private readonly base: string,
+  ) {}
+
+  /**
+   * Start a build and return at once, while it runs. Wait for it with `wait(build.id)`.
+   *
+   * @example
+   * const build = await sbx.builds.create({ platform: "android", path: "/home/user/app" });
+   * const done = await sbx.builds.wait(build.id);
+   * if (done.status !== "succeeded") console.log(done.errors, done.log_tail);
+   */
+  create(options: BuildCreateOptions): Promise<Build> {
+    const { timeout, includeSecrets, ...rest } = options;
+    const body = {
+      ...rest,
+      ...(timeout !== undefined ? { timeout_s: timeout } : {}),
+      ...(includeSecrets !== undefined ? { include_secrets: includeSecrets } : {}),
+    };
+    return surface(this.http.json<Build>("POST", this.base, { body, timeout: 900_000 }));
+  }
+
+  /** The build, with its compiler `errors` and `log_tail` once it ended. */
+  get(id: string): Promise<Build> {
+    return surface(this.http.json<Build>("GET", `${this.base}/${encodeURIComponent(id)}`, { retry: true }));
+  }
+
+  /** The sandbox's builds, newest first, and its builders with their price and cost. */
+  list(): Promise<BuildList> {
+    return surface(this.http.json<BuildList>("GET", this.base, { retry: true }));
+  }
+
+  /** The full log of an ended build. A running build throws with code `build_running`: `wait()` for it first. */
+  logs(id: string): Promise<string> {
+    const path = `${this.base}/${encodeURIComponent(id)}/logs`;
+    return surface(this.http.raw("GET", path, { retry: true }).then((res) => res.text()));
+  }
+
+  cancel(id: string): Promise<Build> {
+    return surface(this.http.json<Build>("POST", `${this.base}/${encodeURIComponent(id)}/cancel`, { retry: true }));
+  }
+
+  /**
+   * Read the build every `intervalMs` until it ended, and return it. After `timeoutMs` it throws a
+   * `SandboxPleaseError` with code `wait_timeout` and leaves the build running.
+   */
+  wait(id: string, options: BuildWaitOptions = {}): Promise<Build> {
+    return surface(this.poll(id, options.timeoutMs ?? 2_700_000, options.intervalMs ?? 3000));
+  }
+
+  private async poll(id: string, timeoutMs: number, intervalMs: number): Promise<Build> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const build = await this.get(id);
+      if (ENDED.has(build.status)) return build;
+      if (Date.now() + intervalMs > deadline) {
+        throw new SandboxPleaseError(0, "wait_timeout", `Build ${id} is still ${build.status} after ${timeoutMs}ms`, {
+          hint: "The build keeps running: wait for it again, or cancel it with builds.cancel(id)",
+        });
+      }
+      await sleep(intervalMs);
+    }
   }
 }
 

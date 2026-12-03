@@ -1,4 +1,12 @@
-__all__ = ['APIConnectionError', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteCandidate', 'QuoteDeviceBilling', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'Template', 'TemplateBilled', 'TemplateList', 'TemplatePrice', 'UpgradeRequiredError', 'VercelOptions']
+__all__ = ['APIConnectionError', 'AndroidBuildOptions', 'AsyncBuilds', 'AsyncSandbox', 'AsyncSandboxPlease', 'AuthenticationError', 'BaseImage', 'BlaxelOptions', 'Build', 'BuildError', 'BuildList', 'BuildPlatform', 'BuildStatus', 'Builder', 'BuilderPrice', 'Builds', 'CapabilityFact', 'CapabilityGroup', 'CapabilityId', 'CapabilityRequirements', 'CapabilityValues', 'CatalogCapabilities', 'CatalogDevice', 'CodeSandboxOptions', 'CommandError', 'CustomSize', 'DaytonaOptions', 'Device', 'DeviceKind', 'DeviceLimitError', 'DeviceRequest', 'E2BOptions', 'ExecProviderOptions', 'ExecResult', 'Fallback', 'FallbackReason', 'Feature', 'FeatureNotLiveError', 'FileEntry', 'Gpu', 'GpuRequest', 'InsufficientCreditsError', 'InvalidRequestError', 'IosBuildOptions', 'KeyInfo', 'KeyLimitError', 'KeyPolicyError', 'KillAllResult', 'ModalOptions', 'NetworkAllow', 'NetworkPolicy', 'NoEligibleProviderError', 'NorthflankOptions', 'NotFoundError', 'PermissionDeniedError', 'ProviderError', 'ProviderOptions', 'ProviderPreferences', 'Quote', 'QuoteCandidate', 'QuoteDeviceBilling', 'QuoteLimit', 'QuoteSkip', 'QuoteUnlock', 'RateLimitError', 'Region', 'RequireName', 'Sandbox', 'SandboxEndedError', 'SandboxPausedError', 'SandboxPlease', 'SandboxPleaseError', 'SandboxSize', 'Snapshot', 'SpritesOptions', 'Template', 'TemplateBilled', 'TemplateList', 'TemplatePrice', 'UpgradeRequiredError', 'VercelOptions']
+class AsyncBuilds()
+def AsyncBuilds.__init__(self, http: _AsyncHttp, sandbox_id: str) -> None
+async def AsyncBuilds.cancel(self, build_id: str) -> Build
+async def AsyncBuilds.create(self, platform: BuildPlatform, path: str, *, install: str | None = None, clean: bool | None = None, timeout: int | None = None, include: list[str] | None = None, include_secrets: bool | None = None, replace: bool | None = None, android: AndroidBuildOptions | None = None, ios: IosBuildOptions | None = None) -> Build
+async def AsyncBuilds.get(self, build_id: str) -> Build
+async def AsyncBuilds.list(self) -> BuildList
+async def AsyncBuilds.logs(self, build_id: str) -> str
+async def AsyncBuilds.wait(self, build_id: str, *, timeout: float = 2700.0, interval: float = 3.0) -> Build
 class AsyncFiles()
 def AsyncFiles.__init__(self, http: _AsyncHttp, sandbox_id: str) -> None
 async def AsyncFiles.list(self, path: str) -> list[FileEntry]
@@ -12,6 +20,7 @@ class AsyncSandbox()
 async def AsyncSandbox.__aenter__(self) -> AsyncSandbox
 async def AsyncSandbox.__aexit__(self, *_: object) -> None
 def AsyncSandbox.__init__(self, http: _AsyncHttp, info: SandboxInfo) -> None
+AsyncSandbox.builds
 AsyncSandbox.cold_start_ms: int
 AsyncSandbox.cost: float
 AsyncSandbox.device_price_per_minute: float
@@ -292,6 +301,14 @@ CatalogCapabilities.vcpu: CapabilityFact
 CatalogCapabilities.volume_max_gb: CapabilityFact
 CatalogCapabilities.webhooks: CapabilityFact
 RequireName = Literal['pause', 'pause_keeps_memory', 'fork', 'snapshot', 'checkpoint', 'idle_auto_stop', 'persistent_volumes', 'extend_timeout', 'gpu', 'arch', 'os', 'root', 'docker', 'nested_virtualization', 'custom_image', 'templates', 'base_image', 'languages', 'secret_store', 'git_helpers', 'egress_deny_all', 'egress_allowlist', 'ports', 'inbound_auth', 'static_ip', 'private_networking', 'ipv6', 'custom_domains', 'streaming_exec', 'pty', 'background_processes', 'file_watch', 'ssh', 'desktop', 'browser', 'code_interpreter', 'mobile_devices', 'regions', 'locations', 'eu_data_residency', 'soc2', 'iso27001', 'hipaa', 'dpa', 'self_hosted', 'metrics', 'logs', 'webhooks', 'log_streaming', 'support', 'spot', 'free_tier', 'snapshots', 'internet', 'registries']
+class Builds()
+def Builds.__init__(self, http: _Http, sandbox_id: str) -> None
+def Builds.cancel(self, build_id: str) -> Build
+def Builds.create(self, platform: BuildPlatform, path: str, *, install: str | None = None, clean: bool | None = None, timeout: int | None = None, include: list[str] | None = None, include_secrets: bool | None = None, replace: bool | None = None, android: AndroidBuildOptions | None = None, ios: IosBuildOptions | None = None) -> Build
+def Builds.get(self, build_id: str) -> Build
+def Builds.list(self) -> BuildList
+def Builds.logs(self, build_id: str) -> str
+def Builds.wait(self, build_id: str, *, timeout: float = 2700.0, interval: float = 3.0) -> Build
 class Files()
 def Files.__init__(self, http: _Http, sandbox_id: str) -> None
 def Files.list(self, path: str) -> list[FileEntry]
@@ -305,6 +322,7 @@ class Sandbox()
 def Sandbox.__enter__(self) -> Sandbox
 def Sandbox.__exit__(self, *_: object) -> None
 def Sandbox.__init__(self, http: _Http, info: SandboxInfo) -> None
+Sandbox.builds
 Sandbox.cold_start_ms: int
 Sandbox.cost: float
 Sandbox.device_price_per_minute: float
@@ -407,6 +425,8 @@ class UpgradeRequiredError(InsufficientCreditsError)
 UpgradeRequiredError.asked: Any
 UpgradeRequiredError.free_seconds_left: int | None
 UpgradeRequiredError.upgrade_url: str | None
+BUILD_CREATE_TIMEOUT = 900.0
+BUILD_ENDED = frozenset({'succeeded', 'failed', 'cancelled', 'timed_out', 'lost'})
 DEFAULT_BASE_URL = 'https://api.sandboxplease.com'
 class ExecCollector()
 def ExecCollector.__init__(self, on_stdout: OutputCallback | None, on_stderr: OutputCallback | None) -> None
@@ -415,12 +435,54 @@ def ExecCollector.result(self, cmd: str, check: bool) -> ExecResult
 OutputCallback = Callable[[str], object]
 RETRYABLE_STATUS = frozenset({408, 429, 500, 502, 503, 504})
 USER_AGENT = f"sandboxplease-python/{version('sandboxplease')}"
+class AndroidBuildOptions(TypedDict)
+AndroidBuildOptions.module: str
+AndroidBuildOptions.task: str
 AnyExecOptions = ExecProviderOptions | dict[str, dict[str, Any]]
 AnyProviderOptions = ProviderOptions | dict[str, dict[str, Any]]
 class BlaxelOptions(TypedDict)
 BlaxelOptions.metadata: dict[str, Any]
 BlaxelOptions.spec: dict[str, Any]
 BlaxelOptions.template: str
+class Build(TypedDict)
+Build.cancel_reason: str | None
+Build.created_at: str
+Build.duration_s: float | None
+Build.ended_at: str | None
+Build.error: str | None
+Build.errors: NotRequired[list[BuildError]]
+Build.excluded: NotRequired[list[str]]
+Build.exit_code: int | None
+Build.id: str
+Build.incremental: bool | None
+Build.install_error: str | None
+Build.installed_on: str | None
+Build.log_tail: NotRequired[str]
+Build.platform: BuildPlatform
+Build.sandbox_id: str
+Build.started_at: str | None
+Build.status: BuildStatus
+class BuildError(TypedDict)
+BuildError.col: int | None
+BuildError.file: str
+BuildError.line: int | None
+BuildError.message: str
+class BuildList(TypedDict)
+BuildList.builders: list[Builder]
+BuildList.builds: list[Build]
+BuildPlatform = Literal['android', 'ios']
+BuildStatus = Literal['starting', 'syncing', 'running', 'succeeded', 'failed', 'cancelled', 'timed_out', 'lost']
+class Builder(TypedDict)
+Builder.cost: float
+Builder.created_at: str
+Builder.id: str
+Builder.platform: BuildPlatform
+Builder.price_per_minute: BuilderPrice
+Builder.released_at: str | None
+Builder.status: Literal['starting', 'ready', 'released']
+class BuilderPrice(TypedDict)
+BuilderPrice.building: float
+BuilderPrice.idle: float
 class CodeSandboxOptions(TypedDict)
 CodeSandboxOptions.description: str
 CodeSandboxOptions.start: dict[str, Any]
@@ -457,6 +519,12 @@ class GpuRequest(TypedDict)
 GpuRequest.count: int
 GpuRequest.min_vram_gb: float
 GpuRequest.type: str
+class IosBuildOptions(TypedDict)
+IosBuildOptions.configuration: str
+IosBuildOptions.expo_app_dir: str
+IosBuildOptions.project: str
+IosBuildOptions.scheme: str
+IosBuildOptions.workspace: str
 class ModalOptions(TypedDict)
 ModalOptions.blockNetwork: bool
 ModalOptions.encryptedPorts: list[int]

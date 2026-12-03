@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal, TypedDict
 
+from typing_extensions import NotRequired
+
 from ._capabilities import CapabilityRequirements, RequireName
 from ._wire import (
     DeviceKind,
@@ -167,3 +169,89 @@ class ExecResult:
     stdout: str
     stderr: str
     exit_code: int
+
+
+BuildPlatform = Literal["android", "ios"]
+
+BuildStatus = Literal["starting", "syncing", "running", "succeeded", "failed", "cancelled", "timed_out", "lost"]
+"""``starting`` waits for the builder, ``syncing`` sends the source to it. Ended: ``succeeded``, ``failed``,
+``cancelled``, ``timed_out`` and ``lost``."""
+
+
+class BuildError(TypedDict):
+    """A compiler error the build reported."""
+
+    file: str
+    line: int | None
+    col: int | None
+    message: str
+
+
+class Build(TypedDict):
+    """An app build in a sandbox. Unknown fields are ``None``.
+
+    ``installed_on`` is the id of the device the app was installed on. ``errors`` and ``log_tail`` come once the
+    build ended; ``excluded``, only on create, lists the secret-like files not sent to the builder.
+    """
+
+    id: str
+    sandbox_id: str
+    platform: BuildPlatform
+    status: BuildStatus
+    created_at: str
+    started_at: str | None
+    ended_at: str | None
+    duration_s: float | None
+    incremental: bool | None
+    exit_code: int | None
+    installed_on: str | None
+    install_error: str | None
+    cancel_reason: str | None
+    error: str | None
+    errors: NotRequired[list[BuildError]]
+    log_tail: NotRequired[str]
+    excluded: NotRequired[list[str]]
+
+
+class BuilderPrice(TypedDict):
+    """USD per started minute: ``building`` in a minute where a build ran, ``idle`` otherwise."""
+
+    building: float
+    idle: float
+
+
+class Builder(TypedDict):
+    """The cloud machine that builds one platform's apps for a sandbox, created by its first build."""
+
+    id: str
+    platform: BuildPlatform
+    status: Literal["starting", "ready", "released"]
+    created_at: str
+    released_at: str | None
+    price_per_minute: BuilderPrice
+    cost: float
+    """USD billed so far."""
+
+
+class BuildList(TypedDict):
+    """The sandbox's builds, newest first, and its builders (released ones stay listed)."""
+
+    builds: list[Build]
+    builders: list[Builder]
+
+
+class AndroidBuildOptions(TypedDict, total=False):
+    """``task`` is the Gradle task, ``"assembleDebug"`` by default."""
+
+    task: str
+    module: str
+
+
+class IosBuildOptions(TypedDict, total=False):
+    """iOS builds run for the simulator only. ``configuration`` is ``"Debug"`` by default."""
+
+    scheme: str
+    workspace: str
+    project: str
+    configuration: str
+    expo_app_dir: str

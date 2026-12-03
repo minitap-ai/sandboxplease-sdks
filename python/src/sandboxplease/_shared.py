@@ -13,16 +13,20 @@ from ._errors import (
     APIConnectionError,
     AuthenticationError,
     CommandError,
+    SandboxPleaseError,
     error_from_response,
     error_from_stream_event,
 )
 from ._types import (
+    AndroidBuildOptions,
     AnyExecOptions,
     AnyProviderOptions,
+    BuildPlatform,
     CustomSize,
     DeviceRequest,
     ExecResult,
     GpuRequest,
+    IosBuildOptions,
     ProviderPreferences,
 )
 from ._wire import (
@@ -123,6 +127,47 @@ def exec_body(
 ) -> dict[str, Any]:
     body = {"cmd": cmd, "cwd": cwd, "env": env, "timeout": timeout, "exec_options": exec_options, "stream": True}
     return {k: v for k, v in body.items() if v is not None}
+
+
+BUILD_ENDED = frozenset({"succeeded", "failed", "cancelled", "timed_out", "lost"})
+BUILD_CREATE_TIMEOUT = 900.0
+"""Seconds a build create may take: the API sends the project's source to the builder before it answers."""
+
+
+def build_body(
+    platform: BuildPlatform,
+    path: str,
+    install: str | None,
+    clean: bool | None,
+    timeout: int | None,
+    include: list[str] | None,
+    include_secrets: bool | None,
+    replace: bool | None,
+    android: AndroidBuildOptions | None,
+    ios: IosBuildOptions | None,
+) -> dict[str, Any]:
+    body = {
+        "platform": platform,
+        "path": path,
+        "install": install,
+        "clean": clean,
+        "timeout_s": timeout,
+        "include": include,
+        "include_secrets": include_secrets,
+        "replace": replace,
+        "android": android,
+        "ios": ios,
+    }
+    return {k: v for k, v in body.items() if v is not None}
+
+
+def build_wait_timeout(build_id: str, status: str, timeout: float) -> SandboxPleaseError:
+    return SandboxPleaseError(
+        0,
+        "wait_timeout",
+        f"Build {build_id} is still {status} after {timeout:g}s",
+        hint="The build keeps running: wait for it again, or cancel it with builds.cancel(build_id)",
+    )
 
 
 def raise_for_status(res: httpx.Response) -> None:

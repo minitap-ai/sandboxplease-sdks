@@ -139,3 +139,120 @@ export interface ExecResult {
   stderr: string;
   exitCode: number;
 }
+
+export type BuildPlatform = "android" | "ios";
+
+/**
+ * `starting` waits for the builder, `syncing` sends the source to it. Ended: `succeeded`, `failed`, `cancelled`,
+ * `timed_out` and `lost`.
+ */
+export type BuildStatus =
+  | "starting"
+  | "syncing"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "cancelled"
+  | "timed_out"
+  | "lost";
+
+/** A compiler error the build reported. */
+export interface BuildError {
+  file: string;
+  line: number | null;
+  col: number | null;
+  message: string;
+}
+
+/** An app build in a sandbox. Unknown fields are `null`. */
+export interface Build {
+  id: string;
+  sandbox_id: string;
+  platform: BuildPlatform;
+  status: BuildStatus;
+  created_at: string;
+  started_at: string | null;
+  ended_at: string | null;
+  duration_s: number | null;
+  /** Whether the builder reused the previous build of this sandbox. */
+  incremental: boolean | null;
+  exit_code: number | null;
+  /** Id of the device the app was installed on, `null` when not installed. */
+  installed_on: string | null;
+  install_error: string | null;
+  cancel_reason: string | null;
+  error: string | null;
+  /** Compiler errors, once the build ended. */
+  errors?: BuildError[];
+  /** The end of the build log, once the build ended. */
+  log_tail?: string;
+  /** Only on create: the secret-like files (`.env`, `*.pem`…) not sent to the builder. Send them with `include`. */
+  excluded?: string[];
+}
+
+/** The cloud machine that builds one platform's apps for a sandbox, created by its first build. */
+export interface Builder {
+  id: string;
+  platform: BuildPlatform;
+  status: "starting" | "ready" | "released";
+  created_at: string;
+  released_at: string | null;
+  /** USD per started minute: `building` in a minute where a build ran, `idle` otherwise. */
+  price_per_minute: { building: number; idle: number };
+  /** USD billed so far. */
+  cost: number;
+}
+
+export interface BuildList {
+  /** Newest first. */
+  builds: Build[];
+  /** Released builders stay listed. */
+  builders: Builder[];
+}
+
+export interface AndroidBuildOptions {
+  /** Gradle task, `"assembleDebug"` by default. */
+  task?: string;
+  module?: string;
+}
+
+/** iOS builds run for the simulator only. */
+export interface IosBuildOptions {
+  scheme?: string;
+  workspace?: string;
+  project?: string;
+  /** `"Debug"` by default. */
+  configuration?: string;
+  /** The Expo app's folder, inside `path`. */
+  expo_app_dir?: string;
+}
+
+export interface BuildCreateOptions {
+  platform: BuildPlatform;
+  /** The project folder inside the sandbox. */
+  path: string;
+  /**
+   * `"auto"` (default) installs the app on the sandbox's device of that platform when it has exactly one, `"none"`
+   * skips the install, a device id installs it on that device.
+   */
+  install?: "auto" | "none" | (string & {});
+  /** Build from scratch instead of reusing the previous build. */
+  clean?: boolean;
+  /** Seconds before the build is stopped, 60 to 3600. Default 1800. */
+  timeout?: number;
+  /** Globs of files to send even if they look secret or `.gitignore` skips them. */
+  include?: string[];
+  /** Send the secret-like files too (`.env`, `*.pem`, `*.keystore`…). */
+  includeSecrets?: boolean;
+  /** Cancel the build running on this platform instead of failing with `build_busy`. */
+  replace?: boolean;
+  android?: AndroidBuildOptions;
+  ios?: IosBuildOptions;
+}
+
+export interface BuildWaitOptions {
+  /** Milliseconds to wait before throwing a `wait_timeout` error. The build keeps running. Default 45 minutes. */
+  timeoutMs?: number;
+  /** Milliseconds between two reads of the build. Default 3000. */
+  intervalMs?: number;
+}
