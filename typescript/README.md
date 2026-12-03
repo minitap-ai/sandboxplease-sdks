@@ -130,6 +130,22 @@ await sp.snapshots.delete(snap.id);
 Copies run on the snapshot's provider, size and region, with no fallback. `sp.snapshots.list()` and
 `sp.snapshots.get(id)` read them back; a snapshot expires after 7 days.
 
+## Live view
+
+Let a person watch and take over the sandbox's desktop (a sign-in, a CAPTCHA, a visual check): get a link and give it
+to them. It opens in their web browser for an hour, with no key in it; anyone with it sees the screen, so send it only
+to that person. `viewOnly: true` lets them watch without control, `kind: "browser"` shows only the browser. Needs a
+sandbox with a desktop: create it with `provider: { require: ["live_view"] }`, or with the desktop template the catalog
+names for its provider.
+
+```ts
+await using sbx = await sp.sandboxes.create({ sandbox: "e2b", template: "desktop" });
+const { url, expires_at } = await sbx.liveView();
+console.log(`Open ${url} to watch and control the sandbox (until ${expires_at})`);
+```
+
+Guide: https://sandboxplease.com/docs/live-view
+
 ## Mobile devices
 
 Attach cloud devices to an onshore.sh sandbox (the only provider that takes them). Your agent drives them from inside

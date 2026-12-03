@@ -21,6 +21,8 @@ import type {
   KillAllParams,
   KillAllResult,
   ListTemplatesParams,
+  LiveViewLink,
+  LiveViewParams,
   NetworkPolicy,
   Quote,
   QuoteParams,
@@ -205,6 +207,25 @@ export class Sandbox {
    */
   snapshot(): Promise<Snapshot> {
     return surface(this.http.json("POST", `/v1/sandboxes/${this.id}/snapshot`));
+  }
+
+  /**
+   * A link for a person to watch and control the sandbox's desktop, or only its browser, live in their web browser.
+   * Give it to the human: it works for an hour and anyone with it sees the screen. Needs a sandbox with a desktop:
+   * create it with `provider: { require: ["live_view"] }`, or with the desktop template the catalog names.
+   *
+   * @example
+   * const { url } = await sbx.liveView({ viewOnly: true });
+   * console.log(`Watch the sandbox at ${url}`);
+   */
+  liveView(params: LiveViewParams = {}): Promise<LiveViewLink> {
+    const { kind, viewOnly } = params;
+    return surface(
+      this.http.json("POST", `/v1/sandboxes/${this.id}/live-view`, {
+        body: { ...(kind ? { kind } : {}), ...(viewOnly !== undefined ? { view_only: viewOnly } : {}) },
+        retry: true,
+      }),
+    );
   }
 
   /** Stop the sandbox and its billing. Safe to call twice. */
