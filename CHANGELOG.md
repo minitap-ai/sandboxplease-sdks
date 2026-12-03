@@ -6,6 +6,8 @@ the new version.
 
 ## Unreleased
 
+- Catalog providers carry `docs_url`, `pricing_url` and `status_page` links.
+
 ## 0.5.0 (2026-12-02)
 
 - Capability types follow the API catalog: updated values and descriptions.
