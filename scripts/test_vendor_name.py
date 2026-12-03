@@ -18,7 +18,7 @@ def git(cwd, *args):
 
 def test_finds_the_name_in_any_case_inside_a_longer_word(vendor):
     assert vendor_name.names_vendor("new AcmeBoClient(key)")
-    assert not vendor_name.names_vendor("Mobile devices run on miniSandbox")
+    assert not vendor_name.names_vendor("Mobile devices run on onshore.sh")
 
 
 def test_reports_files_commit_messages_and_the_pull_request(vendor, tmp_path, monkeypatch):

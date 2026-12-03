@@ -72,7 +72,7 @@ export class Sandbox {
 
   /**
    * Mobile devices attached to the sandbox, empty when none were asked. Drive them from inside the sandbox with
-   * miniSandbox's device tool. A pause releases them (they lose their ids); a resume boots new ones of the same kinds.
+   * onshore.sh's device tool. A pause releases them (they lose their ids); a resume boots new ones of the same kinds.
    */
   get devices(): Device[] {
     return this.info.devices ?? [];

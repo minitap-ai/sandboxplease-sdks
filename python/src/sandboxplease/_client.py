@@ -342,9 +342,9 @@ class Sandboxes:
         it (a command counts until it ends). ``provider_options`` passes native create fields per
         provider, e.g. ``{"e2b": {"metadata": {"team": "ml"}}}``; only the picked provider's entry is sent.
         ``devices`` attaches cloud mobile devices, e.g. ``[{"kind": "android_phone"}]``, driven from inside the
-        sandbox with miniSandbox's device tool: at most 3 per sandbox (more raises ``InvalidRequestError``) and 10
+        sandbox with onshore.sh's device tool: at most 3 per sandbox (more raises ``InvalidRequestError``) and 10
         attached at once per workspace (more raises ``DeviceLimitError``); contact support for more. Only
-        miniSandbox sandboxes take devices: the sandbox runs on ``minisandbox``, and naming another provider raises
+        onshore.sh sandboxes take devices: the sandbox runs on ``minisandbox``, and naming another provider raises
         ``InvalidRequestError``. Private beta: raises
         ``FeatureNotLiveError`` until your account is in.
         ``gpu`` attaches GPUs, e.g. ``{"type": "H100", "count": 2}``: the sandbox runs on the cheapest provider

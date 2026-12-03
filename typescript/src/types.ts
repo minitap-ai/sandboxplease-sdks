@@ -73,9 +73,9 @@ export interface CreateSandboxParams {
    */
   providerOptions?: ProviderOptions;
   /**
-   * Cloud mobile devices attached to the sandbox, driven from inside it with miniSandbox's device tool. At most 3 per
+   * Cloud mobile devices attached to the sandbox, driven from inside it with onshore.sh's device tool. At most 3 per
    * sandbox (more throws `InvalidRequestError` with code `too_many_devices`) and 10 attached at once per workspace
-   * (more throws `DeviceLimitError`, also on `resume()`); contact support for more. Only miniSandbox sandboxes take
+   * (more throws `DeviceLimitError`, also on `resume()`); contact support for more. Only onshore.sh sandboxes take
    * devices: the sandbox runs on `minisandbox`, and naming another provider throws `InvalidRequestError`. Private
    * beta: throws `FeatureNotLiveError` until your account is in.
    */
