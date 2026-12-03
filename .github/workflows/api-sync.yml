@@ -62,11 +62,17 @@ jobs:
         env:
           API: ${{ steps.api.outputs.url }}
       - name: Regenerate the response types from the OpenAPI spec
+        id: types
         env:
           API: ${{ steps.api.outputs.url }}
         run: |
           curl -fsS --max-time 20 -o openapi.json "$API/v1/openapi.json"
-          (cd typescript && pnpm run types --lenient)
+          (cd typescript && pnpm run types --lenient) 2> "$RUNNER_TEMP/types.err" || { cat "$RUNNER_TEMP/types.err" >&2; exit 1; }
+          cat "$RUNNER_TEMP/types.err" >&2
+          unclassified=$(grep -o 'Unclassified spec schemas: [^.]*' "$RUNNER_TEMP/types.err" | head -1 || true)
+          if [ -n "$unclassified" ]; then
+            echo "note=**Action needed:** ${unclassified}. They are inlined for now; classify each in \`typescript/scripts/gen-types.mjs\` (EXPORTED when a user meets it in a response, plus the Python re-exports in \`python/scripts/gen_types.py\`, else INLINED) in a feature PR." >> "$GITHUB_OUTPUT"
+          fi
           (cd python && uv run python scripts/gen_types.py --changelog)
       - name: Refresh the public API reports and the version they need
         id: refresh
@@ -88,6 +94,8 @@ jobs:
           labels: api-sync
           body: |
             The response types were regenerated from ${{ steps.api.outputs.url }}/v1/openapi.json (`pnpm run types`, `scripts/gen_types.py`) and the capability types from ${{ steps.api.outputs.url }}/v1/catalog/capabilities (`scripts/gen_capabilities.py`), with their CHANGELOG entry, the public API reports and the version the release gate asks for (${{ steps.refresh.outputs.version }}).
+
+            ${{ steps.types.outputs.note }}
 
             Opened by the [API sync workflow](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}), which also approves CI (with the staging contract) on it. Merge it once the API change it follows is in production.
       - name: Approve the CI run of the PR (GitHub holds runs of PRs opened with GITHUB_TOKEN for approval)

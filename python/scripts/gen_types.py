@@ -49,6 +49,7 @@ PUBLIC = (
     "NetworkAllow",
     "NetworkPolicy",
     "Quote",
+    "QuoteBuilderBilling",
     "QuoteCandidate",
     "QuoteDeviceBilling",
     "QuoteLimit",
