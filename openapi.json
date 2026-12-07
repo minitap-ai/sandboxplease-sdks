@@ -135,11 +135,17 @@
                     ]
                   },
                   "timeout": {
-                    "description": "Lifetime in seconds, up to 86400. Defaults to 3600.",
-                    "default": 3600,
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 86400
+                    "description": "Lifetime in seconds. Defaults to 3600. Up to 86400 on a workspace without a verified card or a top-up; with one, up to the provider's own limit, or null (or 0) to run until killed, on providers with no lifetime limit only. Past a day the workspace gets a reminder email, then one every 7 days. A sandbox always stops when the balance reaches $0 or a key limit is reached.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "idle_timeout": {
                     "description": "Kill the sandbox after this many seconds without a call on it (a command counts until it ends). Off by default.",
@@ -656,10 +662,17 @@
                     ]
                   },
                   "timeout": {
-                    "default": 3600,
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 86400
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Lifetime in seconds. Defaults to 3600. Up to 86400 on a workspace without a verified card or a top-up; with one, up to the provider's own limit, or null (or 0) to run until killed, on providers with no lifetime limit only. Past a day the workspace gets a reminder email, then one every 7 days. A sandbox always stops when the balance reaches $0 or a key limit is reached."
                   },
                   "idle_timeout": {
                     "type": "integer",
@@ -854,7 +867,7 @@
                     "description": "Seconds to estimate the cost of, rounded the way the candidate bills (estimate.cost).",
                     "type": "integer",
                     "exclusiveMinimum": 0,
-                    "maximum": 86400
+                    "maximum": 2147483647
                   }
                 }
               }
@@ -1013,10 +1026,16 @@
                             ]
                           },
                           "timeout": {
-                            "default": 3600,
-                            "type": "integer",
-                            "exclusiveMinimum": 0,
-                            "maximum": 86400
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "idle_timeout": {
                             "type": "integer",
@@ -1210,7 +1229,7 @@
                           "duration": {
                             "type": "integer",
                             "exclusiveMinimum": 0,
-                            "maximum": 86400
+                            "maximum": 2147483647
                           }
                         }
                       }
@@ -1754,7 +1773,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1905,7 +1924,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2056,7 +2075,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2484,7 +2503,7 @@
                     }
                   },
                   "timeout": {
-                    "description": "Seconds before the command is killed.",
+                    "description": "Seconds before the command is stopped; past it the call answers deadline_exceeded. A provider that stops every command sooner (max_exec_timeout_s in the catalog) refuses a longer timeout with invalid_request.",
                     "type": "integer",
                     "exclusiveMinimum": 0
                   },
@@ -2580,7 +2599,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2620,7 +2639,7 @@
             }
           },
           "502": {
-            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.\ndeadline_exceeded: The command ran past its timeout, or past the longest time its provider runs one command.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2636,7 +2655,7 @@
       "get": {
         "operationId": "readFile",
         "summary": "Read a file or list a directory",
-        "description": "Returns the raw bytes of the file at path. Add &list to list the directory instead.",
+        "description": "Returns the raw bytes of the file at path. Add &list to list the directory instead. A path that does not exist in the sandbox answers 404 not_found.",
         "tags": [
           "Commands and files"
         ],
@@ -2747,7 +2766,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2801,7 +2820,7 @@
       "put": {
         "operationId": "writeFile",
         "summary": "Write a file",
-        "description": "Writes the raw request body to path, creating parent directories.",
+        "description": "Writes the raw request body to path, creating parent directories. The body is at most 100 MiB on every provider; a provider's own limit can be lower (max_upload_mb in the catalog). For a larger file, download it inside the sandbox with exec (curl -fsSL -o /tmp/data.bin <url>), or upload it in parts and join them with exec (cat /tmp/part.* > /tmp/data.bin).",
         "tags": [
           "Commands and files"
         ],
@@ -2906,7 +2925,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3056,7 +3075,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3240,7 +3259,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3364,7 +3383,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndesktop_booting: The sandbox's desktop is still starting: its live view opens once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndesktop_booting: The sandbox's desktop is still starting: its live view opens once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3420,7 +3439,7 @@
       "get": {
         "operationId": "liveViewDeviceScreen",
         "summary": "Get a live device's screen with a link",
-        "description": "What the live view page calls to show a device link's device: its current screen as an image (PNG), like Get a device's screen, with the link's token instead of an API key. At most 8 a second per sandbox; watching does not keep the sandbox from its idle timeout.",
+        "description": "What the live view page calls to show a device link's device: its current screen as an image, like Get a device's screen, with the link's token instead of an API key. The page asks for a JPEG as wide as it shows the screen. Every answer carries X-Screen-Width and X-Screen-Height: the device's full screenshot size in pixels, which input coordinates are in, also when the frame is a smaller JPEG. At most 8 a second per sandbox; watching does not keep the sandbox from its idle timeout.",
         "tags": [
           "Commands and files"
         ],
@@ -3434,11 +3453,29 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "png (default) for the full-size screenshot, or jpeg for a smaller frame that arrives faster.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max_width",
+            "in": "query",
+            "required": false,
+            "description": "jpeg only: the frame's largest width in pixels, 64 to 2000; the height keeps the screen's shape, and a narrower screen is never scaled up. Defaults to the screen's own width.",
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "A screenshot of the device.",
+            "description": "A screenshot of the device: PNG, or JPEG with format=jpeg.",
             "content": {
               "image/png": {
                 "schema": {
@@ -3450,6 +3487,30 @@
                 "schema": {
                   "type": "string",
                   "contentMediaType": "image/jpeg"
+                }
+              }
+            },
+            "headers": {
+              "X-Screen-Width": {
+                "description": "The device's full screenshot width in pixels, the space of input coordinates.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Screen-Height": {
+                "description": "The device's full screenshot height in pixels, the space of input coordinates.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3475,7 +3536,7 @@
             }
           },
           "409": {
-            "description": "feature_not_live: The feature is not open yet; your request for access was recorded.\nsandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "feature_not_live: The feature is not open yet; your request for access was recorded.\nsandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3703,7 +3764,7 @@
             }
           },
           "409": {
-            "description": "feature_not_live: The feature is not open yet; your request for access was recorded.\nsandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "feature_not_live: The feature is not open yet; your request for access was recorded.\nsandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3759,7 +3820,7 @@
       "get": {
         "operationId": "deviceScreen",
         "summary": "Get a device's screen",
-        "description": "The current screen of one of the sandbox's mobile devices, as an image (PNG). Coordinates for input are pixels of this image. Answers device_booting until the device is ready.",
+        "description": "The current screen of one of the sandbox's mobile devices, as an image: the full-size PNG, whose pixels are the coordinates input takes. format=jpeg answers a JPEG instead, scaled down to max_width, for a live view that refreshes it several times a second. Every answer carries X-Screen-Width and X-Screen-Height: the device's full screenshot size in pixels, which input coordinates are in, also when the frame is a smaller JPEG. Answers device_booting until the device is ready.",
         "tags": [
           "Commands and files"
         ],
@@ -3791,11 +3852,29 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "png (default) for the full-size screenshot, or jpeg for a smaller frame that arrives faster.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max_width",
+            "in": "query",
+            "required": false,
+            "description": "jpeg only: the frame's largest width in pixels, 64 to 2000; the height keeps the screen's shape, and a narrower screen is never scaled up. Defaults to the screen's own width.",
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "A screenshot of the device.",
+            "description": "A screenshot of the device: PNG, or JPEG with format=jpeg.",
             "content": {
               "image/png": {
                 "schema": {
@@ -3807,6 +3886,30 @@
                 "schema": {
                   "type": "string",
                   "contentMediaType": "image/jpeg"
+                }
+              }
+            },
+            "headers": {
+              "X-Screen-Width": {
+                "description": "The device's full screenshot width in pixels, the space of input coordinates.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Screen-Height": {
+                "description": "The device's full screenshot height in pixels, the space of input coordinates.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3850,7 +3953,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4104,7 +4207,660 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/devices/{device}/stream": {
+      "post": {
+        "operationId": "deviceStream",
+        "summary": "Stream a device's screen in real time",
+        "description": "A real-time stream of the device's screen over WebRTC, with touch and keyboard: open url as a WebSocket with ?token= appended; the token is valid for one hour and only for this device. Screenshots stay available. Watching does not keep the sandbox from its idle timeout: report a person's input with the activity call. Answers feature_not_live until the stream opens.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The sandbox id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "description": "The device id, from the sandbox's devices.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stream's WebSocket and its token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceStreamGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.\nunsupported: The sandbox's provider does not have this feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: No API key was sent.\ninvalid_key: The API key is unknown, revoked or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.\nnot_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.\nrate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/devices/{device}/stream/{signal}": {
+      "get": {
+        "operationId": "deviceStreamSocket",
+        "summary": "Connect to a device stream",
+        "description": "The WebSocket the url of a device stream points to, opened with its ?token=. Without a WebSocket upgrade it answers stream_needs_websocket while the device runs, and not_found once the sandbox ended or the device is gone.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The sandbox id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "description": "The device id, from the sandbox's devices.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "signal",
+            "in": "path",
+            "required": true,
+            "description": "android_signaling or ios_signaling.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "description": "The token of the device stream.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "The WebSocket of the device stream.",
+            "content": {}
+          },
+          "400": {
+            "description": "stream_needs_websocket: The device stream's address answers a WebSocket connection only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: No API key was sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "feature_not_live: The feature is not open yet; your request for access was recorded.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/devices/{device}/activity": {
+      "post": {
+        "operationId": "deviceActivity",
+        "summary": "Report input on a device stream",
+        "description": "Tells SandboxPlease a person used the device through its real-time stream, which it cannot see: the sandbox and its device stay up as they would after a tap through input. Answers feature_not_live until the stream opens.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The sandbox id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "description": "The device id, from the sandbox's devices.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The input was counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.\nunsupported: The sandbox's provider does not have this feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: No API key was sent.\ninvalid_key: The API key is unknown, revoked or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.\nnot_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/live-view/device/stream": {
+      "post": {
+        "operationId": "liveViewDeviceStream",
+        "summary": "Stream a live device with a link",
+        "description": "What the live view page calls to stream a device link's device in real time, like Stream a device's screen in real time, with the link's token instead of an API key. A view_only link answers unsupported and keeps its screenshots.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "x-live-view-token",
+            "in": "header",
+            "required": true,
+            "description": "The t= fragment of a live view link of kind device.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stream's WebSocket and its token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceStreamGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.\nunsupported: The sandbox's provider does not have this feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "live_view_link_invalid: The live view link is expired, changed or for another sandbox.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "feature_not_live: The feature is not open yet; your request for access was recorded.\nsandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "502": {
+            "description": "provider_error: The provider failed the call, or every candidate failed at create.\nprovider_unavailable: The sandbox's provider is no longer served.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/live-view/device/activity": {
+      "post": {
+        "operationId": "liveViewDeviceActivity",
+        "summary": "Report input on a live device stream with a link",
+        "description": "What the live view page calls when the person uses a device link's stream: like Report input on a device stream, with the link's token instead of an API key. A view_only link answers unsupported.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "x-live-view-token",
+            "in": "header",
+            "required": true,
+            "description": "The t= fragment of a live view link of kind device.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The input was counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.\nunsupported: The sandbox's provider does not have this feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "live_view_link_invalid: The live view link is expired, changed or for another sandbox.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "feature_not_live: The feature is not open yet; your request for access was recorded.\nsandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\ndevice_booting: The mobile device is still booting: its screen and input answer once it is ready.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4376,7 +5132,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.\nfeature_not_live: The feature is not open yet; your request for access was recorded.\nbuild_busy: A build already runs on this platform's builder in the sandbox.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.\nfeature_not_live: The feature is not open yet; your request for access was recorded.\nbuild_busy: A build already runs on this platform's builder in the sandbox.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4530,7 +5286,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4690,7 +5446,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4851,7 +5607,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.\nbuild_running: The build is still running: its full log is ready once it ends.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.\nbuild_running: The build is still running: its full log is ready once it ends.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5021,7 +5777,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, ran out of credits or its provider lost it.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5402,7 +6158,7 @@
       "get": {
         "operationId": "catalog",
         "summary": "List providers",
-        "description": "Every provider with its capabilities (each with its source, how it was verified and when), sizes, list prices, cold start and 30-day uptime, without the failures our own account caused (cold_start_p50_ms is the figure sort latency routes by, as cold_start_basis says: a standard sandbox's benchmarked time to a first command, else the median of the day's probes; cold_start_p95_ms is the 30-day tail), every mobile device kind with its price per minute, and the app builder prices per platform (building and idle, per started minute). access says how the caller reaches each provider with no filter, as Quote a sandbox routes the default body: credits, own_key (your provider key), byok_only, credits_paused, unavailable (message and unlock say why) or hidden (it cannot run the default request). No key needed: without one, access is what anyone sees.",
+        "description": "Every provider with its capabilities (each with its source, how it was verified and when), sizes, list prices, cold start and 30-day uptime, without the failures our own account caused (cold_start_p50_ms is the figure sort latency routes by, as cold_start_basis says: a standard sandbox's benchmarked time to a first command, else the median of the day's probes; cold_start_p95_ms is the 30-day tail), every mobile device kind with its price per minute, and the app builder prices per platform (building and idle, per started minute). access says how the caller reaches each provider with no filter, as Quote a sandbox routes the default body: credits, own_key (your provider key), byok_only, credits_paused, unavailable (message and unlock say why), size_not_offered (it runs none of our sizes) or hidden (it cannot run the default request). A provider without the standard size is read at its smallest size on credits. No key needed: without one, access is what anyone sees.",
         "tags": [
           "Catalog"
         ],
@@ -6628,10 +7384,18 @@
             "description": "When it started."
           },
           "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
-            "description": "When timeout kills it."
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "When timeout kills it."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When timeout kills it; null when it runs until killed."
           },
           "idle_timeout": {
             "anyOf": [
@@ -6867,10 +7631,18 @@
             "description": "When it started."
           },
           "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
-            "description": "When timeout kills it."
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "When timeout kills it."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When timeout kills it; null when it runs until killed."
           },
           "idle_timeout": {
             "anyOf": [
@@ -7801,6 +8573,38 @@
           "ok"
         ]
       },
+      "DeviceStreamGrant": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The stream's WebSocket: open it with ?token= appended."
+          },
+          "token": {
+            "type": "string",
+            "description": "Opens this device's stream only."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "When the token stops opening the stream."
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios"
+            ]
+          }
+        },
+        "required": [
+          "url",
+          "token",
+          "expires_at",
+          "platform"
+        ]
+      },
       "LiveViewLink": {
         "type": "object",
         "properties": {
@@ -8213,8 +9017,15 @@
             ]
           },
           "lifetime_s": {
-            "type": "integer",
-            "description": "Seconds the sandbox would live: timeout, shortened by your key's lifetime rules."
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seconds the sandbox would live: timeout, shortened by your key's lifetime rules; null when it runs until killed."
           }
         },
         "required": [
@@ -8508,6 +9319,11 @@
               },
               "checked_at": {
                 "type": "string"
+              },
+              "on_credits": {
+                "description": "Only on SandboxPlease credits: our account's plan at the provider sets it. On your own key, your plan applies.",
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -8610,8 +9426,10 @@
               "byok_only",
               "credits_paused",
               "unavailable",
+              "size_not_offered",
               "hidden"
-            ]
+            ],
+            "description": "size_not_offered: the provider runs none of the sizes SandboxPlease routes. hidden: it cannot run the default request for another reason."
           },
           "message": {
             "description": "Why it does not route on credits; null when it does.",
@@ -8636,7 +9454,7 @@
           "message",
           "unlock"
         ],
-        "description": "Whether a standard sandbox routes here for you (your key, or anonymous defaults without one)."
+        "description": "Whether a standard sandbox routes here for you (your key, or anonymous defaults without one); a provider without the standard size is read at its smallest size on credits."
       },
       "CatalogSize": {
         "type": "object",
@@ -9285,6 +10103,10 @@
             "type": "boolean",
             "description": "Whether live view is open; while false every provider's live_view is null and its calls answer feature_not_live."
           },
+          "device_stream_live": {
+            "type": "boolean",
+            "description": "Whether the real-time device stream is open; while false its calls answer feature_not_live."
+          },
           "devices": {
             "type": "array",
             "items": {
@@ -9339,11 +10161,16 @@
               ]
             },
             "description": "Providers SandboxPlease knows but does not route to yet."
+          },
+          "long_lifetime_live": {
+            "type": "boolean",
+            "description": "Present and true once sandboxes may run past a day on a workspace with a verified card or a top-up."
           }
         },
         "required": [
           "devices_live",
           "live_view_live",
+          "device_stream_live",
           "devices",
           "builds_live",
           "builders",
@@ -10900,6 +11727,7 @@
                   "too_many_devices",
                   "device_limit_reached",
                   "device_booting",
+                  "stream_needs_websocket",
                   "feature_not_supported",
                   "build_busy",
                   "build_running",
@@ -10916,6 +11744,7 @@
                   "checkout_blocked",
                   "internal",
                   "provider_error",
+                  "deadline_exceeded",
                   "feature_not_live",
                   "byok_key_missing",
                   "grant_reference_conflict",
@@ -10951,7 +11780,7 @@
                 "type": "integer"
               },
               "details": {
-                "description": "Machine-readable context, e.g. skipped providers on no_eligible_provider."
+                "description": "Machine-readable context, e.g. skipped providers on no_eligible_provider; on an upgrade_required for devices, device_price_per_minute: USD per started minute of the cheapest device asked."
               }
             },
             "required": [

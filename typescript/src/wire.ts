@@ -132,8 +132,8 @@ export interface SandboxInfo {
   cold_start_ms: number;
   /** When it started. */
   started_at: string;
-  /** When timeout kills it. */
-  expires_at: string;
+  /** When timeout kills it; null when it runs until killed. */
+  expires_at: string | null;
   /** Seconds without a call before it is killed; null when off. */
   idle_timeout: number | null;
   /** Mobile devices attached at create, empty when none. */
@@ -329,8 +329,8 @@ export interface QuoteCandidate {
   /** Charges the price leaves out, e.g. egress. */
   unmetered_charges: string[];
   cold_start_p50_ms: number | null;
-  /** Seconds the sandbox would live: timeout, shortened by your key's lifetime rules. */
-  lifetime_s: number;
+  /** Seconds the sandbox would live: timeout, shortened by your key's lifetime rules; null when it runs until killed. */
+  lifetime_s: number | null;
 }
 
 /** A limit of your account, workspace or key that refuses this create or shortens the sandbox. */
@@ -393,9 +393,10 @@ export interface CatalogGpu {
   source: string;
 }
 
-/** Whether a standard sandbox routes here for you (your key, or anonymous defaults without one). */
+/** Whether a standard sandbox routes here for you (your key, or anonymous defaults without one); a provider without the standard size is read at its smallest size on credits. */
 export interface CatalogAccess {
-  status: "credits" | "own_key" | "byok_only" | "credits_paused" | "unavailable" | "hidden";
+  /** size_not_offered: the provider runs none of the sizes SandboxPlease routes. hidden: it cannot run the default request for another reason. */
+  status: "credits" | "own_key" | "byok_only" | "credits_paused" | "unavailable" | "size_not_offered" | "hidden";
   /** Why it does not route on credits; null when it does. */
   message: string | null;
   unlock: QuoteUnlock | null;
@@ -546,6 +547,8 @@ export interface Catalog {
   devices_live: boolean;
   /** Whether live view is open; while false every provider's live_view is null and its calls answer feature_not_live. */
   live_view_live: boolean;
+  /** Whether the real-time device stream is open; while false its calls answer feature_not_live. */
+  device_stream_live: boolean;
   devices: CatalogDevice[];
   /** Whether app builds are open; while false, builders is empty. */
   builds_live: boolean;
@@ -560,6 +563,8 @@ export interface Catalog {
     website: string;
     availability: "not_supported";
   }[];
+  /** Present and true once sandboxes may run past a day on a workspace with a verified card or a top-up. */
+  long_lifetime_live?: boolean;
 }
 
 /** sandboxplease/base on every provider: how it gets there, whether it runs there now, and its last verify. */

@@ -297,7 +297,7 @@ export interface CapabilityRequirements {
   concurrency?: number;
   /** Create rate: How many sandboxes the provider lets an account start per minute. Minimum, in per minute. */
   create_rate?: number;
-  /** Max command time: The longest one command may run. Minimum, in seconds. */
+  /** Max time of one command: The longest one command may run. Minimum, in seconds. */
   max_exec_timeout_s?: number;
   /** Resource metrics: CPU, memory and disk usage of a running sandbox. */
   metrics?: true;

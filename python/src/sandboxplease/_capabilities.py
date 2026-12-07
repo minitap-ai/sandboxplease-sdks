@@ -290,7 +290,7 @@ class CapabilityRequirements(TypedDict, total=False):
     create_rate: float
     """Create rate: How many sandboxes the provider lets an account start per minute. Minimum, in per minute."""
     max_exec_timeout_s: float
-    """Max command time: The longest one command may run. Minimum, in seconds."""
+    """Max time of one command: The longest one command may run. Minimum, in seconds."""
     metrics: Literal[True]
     """Resource metrics: CPU, memory and disk usage of a running sandbox."""
     logs: Literal[True]

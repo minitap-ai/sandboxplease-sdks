@@ -382,10 +382,21 @@ What makes a skipped provider usable: your own key, an enablement, credits back,
 
 class CatalogAccess(TypedDict):
     """
-    Whether a standard sandbox routes here for you (your key, or anonymous defaults without one).
+    Whether a standard sandbox routes here for you (your key, or anonymous defaults without one); a provider without the standard size is read at its smallest size on credits.
     """
 
-    status: Literal["credits", "own_key", "byok_only", "credits_paused", "unavailable", "hidden"]
+    status: Literal[
+        "credits",
+        "own_key",
+        "byok_only",
+        "credits_paused",
+        "unavailable",
+        "size_not_offered",
+        "hidden",
+    ]
+    """
+    size_not_offered: the provider runs none of the sizes SandboxPlease routes. hidden: it cannot run the default request for another reason.
+    """
     message: str | None
     """
     Why it does not route on credits; null when it does.
@@ -781,9 +792,9 @@ class SandboxInfo(TypedDict):
     """
     When it started.
     """
-    expires_at: str
+    expires_at: str | None
     """
-    When timeout kills it.
+    When timeout kills it; null when it runs until killed.
     """
     idle_timeout: int | None
     """
@@ -880,6 +891,10 @@ class Catalog(TypedDict):
     """
     Whether live view is open; while false every provider's live_view is null and its calls answer feature_not_live.
     """
+    device_stream_live: bool
+    """
+    Whether the real-time device stream is open; while false its calls answer feature_not_live.
+    """
     devices: list[CatalogDevice]
     builds_live: bool
     """
@@ -893,6 +908,10 @@ class Catalog(TypedDict):
     not_supported: list[NotSupportedItem]
     """
     Providers SandboxPlease knows but does not route to yet.
+    """
+    long_lifetime_live: NotRequired[bool]
+    """
+    Present and true once sandboxes may run past a day on a workspace with a verified card or a top-up.
     """
 
 
@@ -937,9 +956,9 @@ class QuoteCandidate(TypedDict):
     Charges the price leaves out, e.g. egress.
     """
     cold_start_p50_ms: int | None
-    lifetime_s: int
+    lifetime_s: int | None
     """
-    Seconds the sandbox would live: timeout, shortened by your key's lifetime rules.
+    Seconds the sandbox would live: timeout, shortened by your key's lifetime rules; null when it runs until killed.
     """
 
 
