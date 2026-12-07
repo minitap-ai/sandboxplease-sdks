@@ -618,14 +618,16 @@ Bundled.vcpu: float
 class Catalog(TypedDict)
 Catalog.builders: list[CatalogBuilder]
 Catalog.builds_live: bool
+Catalog.device_stream_live: bool
 Catalog.devices: list[CatalogDevice]
 Catalog.devices_live: bool
 Catalog.live_view_live: bool
+Catalog.long_lifetime_live: NotRequired[bool]
 Catalog.not_supported: list[NotSupportedItem]
 Catalog.providers: list[CatalogProvider]
 class CatalogAccess(TypedDict)
 CatalogAccess.message: str | None
-CatalogAccess.status: Literal['credits', 'own_key', 'byok_only', 'credits_paused', 'unavailable', 'hidden']
+CatalogAccess.status: Literal['credits', 'own_key', 'byok_only', 'credits_paused', 'unavailable', 'size_not_offered', 'hidden']
 CatalogAccess.unlock: QuoteUnlock | None
 class CatalogBaseImage(TypedDict)
 CatalogBaseImage.available: bool
@@ -806,7 +808,7 @@ QuoteCandidate.cold_start_p50_ms: int | None
 QuoteCandidate.device_billing: QuoteDeviceBilling | None
 QuoteCandidate.estimate: QuoteEstimate | None
 QuoteCandidate.gpu: Gpu | None
-QuoteCandidate.lifetime_s: int
+QuoteCandidate.lifetime_s: int | None
 QuoteCandidate.name: str
 QuoteCandidate.price_per_hour: QuotePrice
 QuoteCandidate.provider: str
@@ -854,7 +856,7 @@ SandboxInfo.device_price_per_minute: float
 SandboxInfo.devices: list[Device]
 SandboxInfo.end_reason: str | None
 SandboxInfo.ended_at: str | None
-SandboxInfo.expires_at: str
+SandboxInfo.expires_at: str | None
 SandboxInfo.fallback: Fallback | None
 SandboxInfo.free_try: bool
 SandboxInfo.from_snapshot: str | None

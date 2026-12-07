@@ -440,11 +440,13 @@ export interface CapabilityValues {
 export interface Catalog {
     builders: CatalogBuilder[];
     builds_live: boolean;
+    device_stream_live: boolean;
     // (undocumented)
     devices: CatalogDevice[];
     // (undocumented)
     devices_live: boolean;
     live_view_live: boolean;
+    long_lifetime_live?: boolean;
     not_supported: {
         id: string;
         name: string;
@@ -459,8 +461,7 @@ export interface Catalog {
 // @public
 export interface CatalogAccess {
     message: string | null;
-    // (undocumented)
-    status: "credits" | "own_key" | "byok_only" | "credits_paused" | "unavailable" | "hidden";
+    status: "credits" | "own_key" | "byok_only" | "credits_paused" | "unavailable" | "size_not_offered" | "hidden";
     // (undocumented)
     unlock: QuoteUnlock | null;
 }
@@ -1211,7 +1212,7 @@ export interface QuoteCandidate {
     } | null;
     // (undocumented)
     gpu: Gpu | null;
-    lifetime_s: number;
+    lifetime_s: number | null;
     // (undocumented)
     name: string;
     // (undocumented)
@@ -1365,7 +1366,7 @@ export interface SandboxInfo {
     devices: Device[];
     end_reason: string | null;
     ended_at: string | null;
-    expires_at: string;
+    expires_at: string | null;
     fallback: Fallback | null;
     free_try: boolean;
     from_snapshot: string | null;
