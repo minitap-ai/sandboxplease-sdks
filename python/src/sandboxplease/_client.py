@@ -350,8 +350,9 @@ class Sandbox:
         return self.info.get("cost") or 0.0
 
     @property
-    def expires_at(self) -> str:
-        return self.info["expires_at"]
+    def expires_at(self) -> str | None:
+        """When the timeout kills the sandbox (ISO 8601), ``None`` when it runs until killed."""
+        return self.info.get("expires_at")
 
     @property
     def end_reason(self) -> str | None:

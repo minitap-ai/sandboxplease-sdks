@@ -34,7 +34,7 @@ AsyncSandbox.device_price_per_minute: float
 AsyncSandbox.devices: AsyncDevices
 AsyncSandbox.end_reason: str | None
 async def AsyncSandbox.exec(self, cmd: str, *, cwd: str | None = None, env: dict[str, str] | None = None, timeout: int | None = None, exec_options: AnyExecOptions | None = None, check: bool = False, on_stdout: OutputCallback | None = None, on_stderr: OutputCallback | None = None) -> ExecResult
-AsyncSandbox.expires_at: str
+AsyncSandbox.expires_at: str | None
 AsyncSandbox.fallback: Fallback | None
 AsyncSandbox.files
 AsyncSandbox.from_snapshot: str | None
@@ -350,7 +350,7 @@ Sandbox.device_price_per_minute: float
 Sandbox.devices: Devices
 Sandbox.end_reason: str | None
 def Sandbox.exec(self, cmd: str, *, cwd: str | None = None, env: dict[str, str] | None = None, timeout: int | None = None, exec_options: AnyExecOptions | None = None, check: bool = False, on_stdout: OutputCallback | None = None, on_stderr: OutputCallback | None = None) -> ExecResult
-Sandbox.expires_at: str
+Sandbox.expires_at: str | None
 Sandbox.fallback: Fallback | None
 Sandbox.files
 Sandbox.from_snapshot: str | None
