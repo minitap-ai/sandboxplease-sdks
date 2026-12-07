@@ -255,6 +255,12 @@ def test_sandbox_exposes_where_it_landed_and_what_it_costs(monkeypatch: pytest.M
     )
 
 
+def test_a_sandbox_that_runs_until_killed_has_no_expiry(monkeypatch: pytest.MonkeyPatch):
+    info = {"id": "sbx_1", "provider": "e2b", "expires_at": None}
+    sp = _client(httpx.MockTransport(lambda _: httpx.Response(201, json=info)), monkeypatch)
+    assert sp.sandboxes.create().expires_at is None
+
+
 def test_an_uncaught_api_error_ends_at_the_calling_line(monkeypatch: pytest.MonkeyPatch):
     refused = {"error": {"code": "no_eligible_provider", "message": "No provider matches"}}
     sp = _client(httpx.MockTransport(lambda _: httpx.Response(400, json=refused)), monkeypatch)

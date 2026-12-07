@@ -6,6 +6,7 @@ the new version.
 
 ## Unreleased
 
+- Python: `sandbox.expires_at` is now `str | None`: `None` when the sandbox runs until killed.
 - Capability types follow the API catalog: new `live_view`, `app_builds`.
 - Capability types follow the API catalog: updated values and descriptions.
 - App builds: `sandbox.builds.create()` builds an Android or iOS app from a folder in an onshore.sh sandbox and
