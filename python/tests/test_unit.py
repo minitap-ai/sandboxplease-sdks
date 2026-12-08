@@ -1,6 +1,7 @@
 import json
 import traceback
 from importlib.metadata import version
+from typing import Any
 
 import httpx
 import pytest
@@ -861,3 +862,54 @@ async def test_async_client_builds_and_waits():
         started = await sbx.builds.create("android", "/app", android={"task": "assembleRelease"})
         done = await sbx.builds.wait(started["id"], interval=0.001)
     assert (done["status"], done["installed_on"]) == ("succeeded", "dev_1")
+
+
+def _read_timeouts() -> tuple[list[tuple[str, float]], httpx.MockTransport]:
+    seen: list[tuple[str, float]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append((f"{request.method} {request.url.path}", request.extensions["timeout"]["read"]))
+        if json.loads(request.content or b"{}").get("count"):
+            return httpx.Response(201, json={"data": [{"id": "sbx_1", "provider": "e2b"}]})
+        return httpx.Response(201, json={"id": "sbx_1", "provider": "e2b"})
+
+    return seen, httpx.MockTransport(handle)
+
+
+@pytest.mark.parametrize(
+    ("options", "create_timeout", "other_timeout"), [({}, 120.0, 60.0), ({"timeout": 30.0}, 30.0, 30.0)]
+)
+def test_create_waits_120_s_unless_the_client_timeout_is_set(
+    options: dict[str, Any], create_timeout: float, other_timeout: float
+):
+    seen, transport = _read_timeouts()
+    sp = SandboxPlease("sp-test", base_url="http://api.test", **options)
+    sp._client._transport = transport  # pyright: ignore[reportPrivateUsage]
+    sp.sandboxes.create()
+    sp.sandboxes.create(count=1)
+    sp.sandboxes.get("sbx_1")
+    assert seen == [
+        ("POST /v1/sandboxes", create_timeout),
+        ("POST /v1/sandboxes", create_timeout),
+        ("GET /v1/sandboxes/sbx_1", other_timeout),
+    ]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("options", "create_timeout", "other_timeout"), [({}, 120.0, 60.0), ({"timeout": 30.0}, 30.0, 30.0)]
+)
+async def test_async_create_waits_120_s_unless_the_client_timeout_is_set(
+    options: dict[str, Any], create_timeout: float, other_timeout: float
+):
+    seen, transport = _read_timeouts()
+    async with AsyncSandboxPlease("sp-test", base_url="http://api.test", **options) as sp:
+        sp._client._transport = transport  # pyright: ignore[reportPrivateUsage]
+        await sp.sandboxes.create()
+        await sp.sandboxes.create(count=1)
+        await sp.sandboxes.get("sbx_1")
+    assert seen == [
+        ("POST /v1/sandboxes", create_timeout),
+        ("POST /v1/sandboxes", create_timeout),
+        ("GET /v1/sandboxes/sbx_1", other_timeout),
+    ]

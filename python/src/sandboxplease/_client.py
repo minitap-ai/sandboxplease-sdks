@@ -13,6 +13,8 @@ from ._errors import SandboxPleaseError, surface
 from ._shared import (
     BUILD_CREATE_TIMEOUT,
     BUILD_ENDED,
+    CREATE_TIMEOUT,
+    DEFAULT_TIMEOUT,
     USER_AGENT,
     ExecCollector,
     OutputCallback,
@@ -65,10 +67,13 @@ from ._wire import (
 
 
 class _Http:
-    def __init__(self, client: httpx.Client, max_retries: int, device_boot_timeout: float) -> None:
+    def __init__(
+        self, client: httpx.Client, max_retries: int, device_boot_timeout: float, create_timeout: float
+    ) -> None:
         self.client = client
         self.max_retries = max_retries
         self.device_boot_timeout = device_boot_timeout
+        self.create_timeout = create_timeout
 
     def request(self, method: str, path: str, *, retry: bool = False, **kwargs: Any) -> httpx.Response:
         retries = self.max_retries if retry else 0
@@ -538,7 +543,9 @@ class Sandboxes:
             idle_timeout,
         )
         headers = {"idempotency-key": str(uuid.uuid4())}
-        created = self._http.json("POST", "/v1/sandboxes", retry=True, json=body, headers=headers)
+        created = self._http.json(
+            "POST", "/v1/sandboxes", retry=True, json=body, headers=headers, timeout=self._http.create_timeout
+        )
         if count is None:
             return Sandbox(self._http, created)
         return [Sandbox(self._http, info) for info in cast(list[SandboxInfo], created["data"])]
@@ -599,7 +606,8 @@ class SandboxPlease:
     """SandboxPlease client. With ``SANDBOXPLEASE_API_KEY`` set, ``SandboxPlease()`` needs no arguments.
 
     ``base_url`` defaults to ``SANDBOXPLEASE_BASE_URL``, then https://api.sandboxplease.com. ``timeout`` is in
-    seconds per request; safe requests retry ``max_retries`` times on 429, 5xx and network errors.
+    seconds per request, default 60; a sandbox create waits 120 unless you set ``timeout``. Safe requests retry
+    ``max_retries`` times on 429, 5xx and network errors.
     ``device_boot_timeout`` is the seconds ``sandbox.devices`` calls wait for a device still booting.
     """
 
@@ -617,7 +625,9 @@ class SandboxPlease:
         self._client = httpx.Client(
             base_url=url, headers={"authorization": f"Bearer {key}", "user-agent": USER_AGENT}, timeout=timeout
         )
-        self._http = _Http(self._client, max_retries, device_boot_timeout)
+        self._http = _Http(
+            self._client, max_retries, device_boot_timeout, CREATE_TIMEOUT if timeout == DEFAULT_TIMEOUT else timeout
+        )
         self.sandboxes = Sandboxes(self._http)
         self.snapshots = Snapshots(self._http)
         self.templates = Templates(self._http)

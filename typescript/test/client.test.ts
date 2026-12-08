@@ -187,6 +187,40 @@ describe("configuration", () => {
     const sp = new SandboxPlease({ apiKey: "k", baseURL: "http://api.test", fetch: hang, timeout: 20, maxRetries: 0 });
     await expect(sp.catalog()).rejects.toMatchObject({ code: "timeout", constructor: ConnectionError });
   });
+
+  describe("request timeouts", () => {
+    const hang = ((_: string, init: RequestInit) =>
+      new Promise((_, reject) =>
+        init.signal!.addEventListener("abort", () => reject(new Error("aborted"))),
+      )) as unknown as typeof globalThis.fetch;
+
+    async function timedOutAfter(call: Promise<unknown>): Promise<string> {
+      const error = call.catch((e: Error) => e.message);
+      await vi.advanceTimersByTimeAsync(130_000);
+      return (await error) as string;
+    }
+
+    it("waits 120 s for a create and 60 s for other calls by default", async () => {
+      vi.useFakeTimers();
+      const sp = client(hang, 0);
+      expect(await timedOutAfter(sp.sandboxes.create())).toMatch(/within 120000ms/);
+      expect(await timedOutAfter(sp.sandboxes.create({ count: 2 }))).toMatch(/within 120000ms/);
+      expect(await timedOutAfter(sp.sandboxes.get("sbx_1"))).toMatch(/within 60000ms/);
+    });
+
+    it("uses the client timeout for a create when one is set", async () => {
+      vi.useFakeTimers();
+      const sp = new SandboxPlease({
+        apiKey: "k",
+        baseURL: "http://api.test",
+        fetch: hang,
+        timeout: 30_000,
+        maxRetries: 0,
+      });
+      expect(await timedOutAfter(sp.sandboxes.create())).toMatch(/within 30000ms/);
+      expect(await timedOutAfter(sp.sandboxes.get("sbx_1"))).toMatch(/within 30000ms/);
+    });
+  });
 });
 
 describe("sandbox", () => {

@@ -449,7 +449,9 @@ UpgradeRequiredError.free_seconds_left: int | None
 UpgradeRequiredError.upgrade_url: str | None
 BUILD_CREATE_TIMEOUT = 900.0
 BUILD_ENDED = frozenset({'succeeded', 'failed', 'cancelled', 'timed_out', 'lost'})
+CREATE_TIMEOUT = 120.0
 DEFAULT_BASE_URL = 'https://api.sandboxplease.com'
+DEFAULT_TIMEOUT = 60.0
 class ExecCollector()
 def ExecCollector.__init__(self, on_stdout: OutputCallback | None, on_stderr: OutputCallback | None) -> None
 def ExecCollector.feed(self, line: str) -> None
