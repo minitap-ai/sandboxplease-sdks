@@ -1625,7 +1625,7 @@ export interface VercelOptions extends CommonProviderOptions {
 }
 
 // @public (undocumented)
-export const VERSION = "0.6.0";
+export const VERSION = "0.6.1";
 
 // (No @packageDocumentation comment for this package)
 
