@@ -6,6 +6,8 @@ the new version.
 
 ## Unreleased
 
+- TypeScript: `Sandboxes`, `Files`, `Ports`, `Snapshots`, `Templates`, `Builds` and `Devices` are exported at
+  runtime, as their type declarations already said. In 0.5.0 they type-checked but were `undefined` when imported.
 - Capability types follow the API catalog: updated values and descriptions.
 - Python: `sandbox.expires_at` is now `str | None`: `None` when the sandbox runs until killed.
 - Capability types follow the API catalog: new `live_view`, `app_builds`.

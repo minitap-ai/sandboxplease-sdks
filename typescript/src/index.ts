@@ -1,15 +1,15 @@
 export {
-  type Builds,
+  Builds,
   DEFAULT_BASE_URL,
-  type Devices,
-  type Files,
-  type Ports,
+  Devices,
+  Files,
+  Ports,
   Sandbox,
-  type Sandboxes,
+  Sandboxes,
   SandboxPlease,
   type SandboxPleaseOptions,
-  type Snapshots,
-  type Templates,
+  Snapshots,
+  Templates,
 } from "./client.js";
 export {
   AuthenticationError,
