@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs the packed SDK in a fresh project the way a user would, imports it as ESM and CommonJS with $RUNTIME
-# (node or bun), then, on node, typechecks every TypeScript code block of the READMEs under TypeScript strict mode.
+# (node or bun), checks both entries export at runtime exactly the values their type declarations export, then, on
+# node, typechecks every TypeScript code block of the READMEs under TypeScript strict mode.
 # Run it after the build: pnpm run consumer-check.
 set -euo pipefail
 pkg="$(dirname "$0")/.."
@@ -21,6 +22,7 @@ npm install --silent --no-audit --no-fund ./sandboxplease-*.tgz typescript@~5.9.
 
 "$runtime" esm.mjs
 "$runtime" cjs.cjs
+"$runtime" exports.mjs
 if [ "$runtime" = node ]; then
   node snippets.mjs "$pkg/README.md" "$pkg/../README.md"
   ./node_modules/.bin/tsc -p tsconfig.json
