@@ -6,6 +6,8 @@ the new version.
 
 ## Unreleased
 
+## 0.6.0 (2026-12-08)
+
 - TypeScript: `Sandboxes`, `Files`, `Ports`, `Snapshots`, `Templates`, `Builds` and `Devices` are exported at
   runtime, as their type declarations already said. In 0.5.0 they type-checked but were `undefined` when imported.
 - Capability types follow the API catalog: updated values and descriptions.
