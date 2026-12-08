@@ -44,7 +44,10 @@ export interface SandboxPleaseOptions {
   apiKey?: string;
   /** Defaults to `SANDBOXPLEASE_BASE_URL`, then `https://api.sandboxplease.com`. */
   baseURL?: string;
-  /** Milliseconds to wait for each response before failing with a `timeout` error. Default 60 000. */
+  /**
+   * Milliseconds to wait for each response before failing with a `timeout` error. Default 60 000, and 120 000 for
+   * `sandboxes.create`.
+   */
   timeout?: number;
   /** Retries on 429, 5xx and network errors, with exponential backoff. Default 2. */
   maxRetries?: number;
@@ -487,6 +490,7 @@ export class Sandboxes {
       },
       headers: { "idempotency-key": crypto.randomUUID() },
       retry: true,
+      timeout: this.http.createTimeout,
     });
     return surface(
       created.then((r) => ("data" in r ? r.data.map((i) => new Sandbox(this.http, i)) : new Sandbox(this.http, r))),
@@ -547,6 +551,8 @@ const env = (name: string): string | undefined =>
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.[name] || undefined;
 
 export const DEFAULT_BASE_URL = "https://api.sandboxplease.com";
+const DEFAULT_TIMEOUT_MS = 60_000;
+const CREATE_TIMEOUT_MS = 120_000;
 
 /**
  * SandboxPlease client. With `SANDBOXPLEASE_API_KEY` set, `new SandboxPlease()` needs no options.
@@ -576,7 +582,8 @@ export class SandboxPlease {
       apiKey,
       baseURL: (options.baseURL ?? env("SANDBOXPLEASE_BASE_URL") ?? DEFAULT_BASE_URL).replace(/\/+$/, ""),
       fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
-      timeout: options.timeout ?? 60_000,
+      timeout: options.timeout ?? DEFAULT_TIMEOUT_MS,
+      createTimeout: options.timeout ?? CREATE_TIMEOUT_MS,
       maxRetries: options.maxRetries ?? 2,
       deviceBootTimeout: options.deviceBootTimeout ?? 60_000,
     });

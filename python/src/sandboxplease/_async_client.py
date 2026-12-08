@@ -14,6 +14,8 @@ from ._errors import SandboxPleaseError, surface, surface_async
 from ._shared import (
     BUILD_CREATE_TIMEOUT,
     BUILD_ENDED,
+    CREATE_TIMEOUT,
+    DEFAULT_TIMEOUT,
     USER_AGENT,
     ExecCollector,
     OutputCallback,
@@ -66,10 +68,13 @@ from ._wire import (
 
 
 class _AsyncHttp:
-    def __init__(self, client: httpx.AsyncClient, max_retries: int, device_boot_timeout: float) -> None:
+    def __init__(
+        self, client: httpx.AsyncClient, max_retries: int, device_boot_timeout: float, create_timeout: float
+    ) -> None:
         self.client = client
         self.max_retries = max_retries
         self.device_boot_timeout = device_boot_timeout
+        self.create_timeout = create_timeout
 
     async def request(self, method: str, path: str, *, retry: bool = False, **kwargs: Any) -> httpx.Response:
         retries = self.max_retries if retry else 0
@@ -539,7 +544,9 @@ class AsyncSandboxes:
             idle_timeout,
         )
         headers = {"idempotency-key": str(uuid.uuid4())}
-        created = await self._http.json("POST", "/v1/sandboxes", retry=True, json=body, headers=headers)
+        created = await self._http.json(
+            "POST", "/v1/sandboxes", retry=True, json=body, headers=headers, timeout=self._http.create_timeout
+        )
         if count is None:
             return AsyncSandbox(self._http, created)
         return [AsyncSandbox(self._http, info) for info in cast(list[SandboxInfo], created["data"])]
@@ -600,7 +607,8 @@ class AsyncSandboxPlease:
     """Async SandboxPlease client. With ``SANDBOXPLEASE_API_KEY`` set, ``AsyncSandboxPlease()`` needs no arguments.
 
     ``base_url`` defaults to ``SANDBOXPLEASE_BASE_URL``, then https://api.sandboxplease.com. ``timeout`` is in
-    seconds per request; safe requests retry ``max_retries`` times on 429, 5xx and network errors.
+    seconds per request, default 60; a sandbox create waits 120 unless you set ``timeout``. Safe requests retry
+    ``max_retries`` times on 429, 5xx and network errors.
     ``device_boot_timeout`` is the seconds ``sandbox.devices`` calls wait for a device still booting.
     """
 
@@ -618,7 +626,9 @@ class AsyncSandboxPlease:
         self._client = httpx.AsyncClient(
             base_url=url, headers={"authorization": f"Bearer {key}", "user-agent": USER_AGENT}, timeout=timeout
         )
-        self._http = _AsyncHttp(self._client, max_retries, device_boot_timeout)
+        self._http = _AsyncHttp(
+            self._client, max_retries, device_boot_timeout, CREATE_TIMEOUT if timeout == DEFAULT_TIMEOUT else timeout
+        )
         self.sandboxes = AsyncSandboxes(self._http)
         self.snapshots = AsyncSnapshots(self._http)
         self.templates = AsyncTemplates(self._http)

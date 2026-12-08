@@ -36,6 +36,9 @@ from ._wire import (
 )
 
 DEFAULT_BASE_URL = "https://api.sandboxplease.com"
+DEFAULT_TIMEOUT = 60.0
+CREATE_TIMEOUT = 120.0
+"""Seconds a sandbox create waits by default: above the API's 100 s create budget, which spans provider fallbacks."""
 USER_AGENT = f"sandboxplease-python/{version('sandboxplease')}"
 OutputCallback = Callable[[str], object]
 RETRYABLE_STATUS = frozenset({408, 429, 500, 502, 503, 504})

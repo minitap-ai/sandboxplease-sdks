@@ -6,6 +6,9 @@ the new version.
 
 ## Unreleased
 
+- Sandbox create waits up to 120 s by default (was 60 s), above the API's 100 s create budget, so a create that
+  falls back to another provider no longer times out on the client. Other calls keep 60 s.
+
 ## 0.6.0 (2026-12-08)
 
 - TypeScript: `Sandboxes`, `Files`, `Ports`, `Snapshots`, `Templates`, `Builds` and `Devices` are exported at

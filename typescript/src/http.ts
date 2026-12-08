@@ -17,6 +17,7 @@ export interface HttpConfig {
   baseURL: string;
   fetch: typeof fetch;
   timeout: number;
+  createTimeout: number;
   maxRetries: number;
   deviceBootTimeout: number;
   sleep?: (ms: number) => Promise<void>;
@@ -38,6 +39,10 @@ export class Http {
 
   constructor(config: HttpConfig) {
     this.#config = config;
+  }
+
+  get createTimeout(): number {
+    return this.#config.createTimeout;
   }
 
   get deviceBootTimeout(): number {
