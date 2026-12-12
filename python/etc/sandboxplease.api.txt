@@ -623,9 +623,11 @@ Catalog.builds_live: bool
 Catalog.device_stream_live: bool
 Catalog.devices: list[CatalogDevice]
 Catalog.devices_live: bool
+Catalog.guest_try_live: bool
 Catalog.live_view_live: bool
 Catalog.long_lifetime_live: NotRequired[bool]
 Catalog.not_supported: list[NotSupportedItem]
+Catalog.onboarding_test_live: bool
 Catalog.providers: list[CatalogProvider]
 class CatalogAccess(TypedDict)
 CatalogAccess.message: str | None
@@ -706,6 +708,7 @@ CatalogSize.generic: list[str]
 CatalogSize.memory_gb: float
 CatalogSize.name: str
 CatalogSize.price_per_hour: float | None
+CatalogSize.provider_name: str | None
 CatalogSize.verified: bool
 class ColdStartSources(TypedDict)
 ColdStartSources.probes: int
@@ -722,11 +725,18 @@ Device.model: NotRequired[str]
 Device.os_version: NotRequired[str]
 DeviceKind = Literal['android_phone', 'android_tablet', 'ios_simulator', 'ipad', 'apple_watch', 'iphone_duo', 'android_physical', 'android_tv', 'iphone_physical']
 Fallback = TypedDict('Fallback', {'from': str, 'reason': FallbackReason, 'message': str})
-FallbackReason = Literal['network_policy_unsupported', 'no_internet', 'unsupported_feature', 'region', 'size', 'base_image_unavailable', 'no_credentials', 'unpriced', 'byok_only', 'low_funds', 'unhealthy', 'key_policy', 'private_template', 'template_not_on_provider', 'insufficient_balance', 'ignored', 'plan_limit', 'rate_limited', 'auth_refused', 'no_capacity', 'timeout', 'unreachable', 'provider_error', 'adapter_error', 'unavailable']
+FallbackReason = Literal['network_policy_unsupported', 'no_internet', 'unsupported_feature', 'region', 'size', 'base_image_unavailable', 'base_image_credits_only', 'no_credentials', 'unpriced', 'byok_only', 'low_funds', 'unhealthy', 'key_policy', 'private_template', 'template_not_on_provider', 'insufficient_balance', 'ignored', 'plan_limit', 'rate_limited', 'auth_refused', 'no_capacity', 'timeout', 'unreachable', 'provider_error', 'adapter_error', 'unavailable']
 class FileEntry(TypedDict)
 FileEntry.name: str
 FileEntry.path: str
 FileEntry.type: Literal['file', 'dir']
+class FreeTry(TypedDict)
+FreeTry.available: bool
+FreeTry.blocked: str | None
+FreeTry.hint: str
+FreeTry.running: str | None
+FreeTry.seconds_left: int
+FreeTry.size: str
 class Gpu(TypedDict)
 Gpu.count: int
 Gpu.type: str
@@ -734,6 +744,7 @@ Gpu.vram_gb: float
 class KeyInfo(TypedDict)
 KeyInfo.balance_usd: float
 KeyInfo.credit_limit_usd: float | None
+KeyInfo.free_try: NotRequired[FreeTry]
 KeyInfo.limit_remaining_usd: float | None
 KeyInfo.limit_reset: str | None
 KeyInfo.name: str
@@ -901,7 +912,7 @@ Snapshot.region: Region | None
 Snapshot.sandbox_id: str
 Snapshot.size: SnapshotSize
 Snapshot.size_bytes: int | None
-Snapshot.status: Literal['ready', 'expired', 'deleted']
+Snapshot.status: Literal['ready', 'expired', 'deleting', 'deleted']
 Snapshot.storage_cost: float
 class SnapshotSize(TypedDict)
 SnapshotSize.cpu: float

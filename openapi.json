@@ -240,7 +240,7 @@
                     "maximum": 20
                   },
                   "devices": {
-                    "description": "Beta. Cloud mobile devices, driven from inside the sandbox with onshore.sh's device tool. Only onshore.sh sandboxes take them: the request routes to minisandbox, and naming another provider is refused. Each device bills per started minute on credits, even on your own provider key (prices in GET /v1/catalog). Pausing the sandbox releases them; resuming boots new ones of the same kinds. Available: android_phone, android_tablet, ios_simulator, ipad, apple_watch, iphone_duo. Coming soon (refused with feature_not_live): android_physical, android_tv, iphone_physical. At most 3 devices per sandbox and 10 attached at once per workspace (your organization); for more, contact support at support@sandboxplease.com. See the mobile devices guide.",
+                    "description": "Beta. Cloud mobile devices, driven from inside the sandbox with onshore.sh's device tool. Only onshore.sh sandboxes take them: the request routes to minisandbox, and naming another provider is refused. Each device bills per started minute on credits (prices in GET /v1/catalog), and a workspace with its own onshore.sh key is refused. Pausing the sandbox releases them; resuming boots new ones of the same kinds. Available: android_phone, android_tablet, ios_simulator, ipad, apple_watch, iphone_duo. Coming soon (refused with feature_not_live): android_physical, android_tv, iphone_physical. At most 3 devices per sandbox and 10 attached at once per workspace (your organization); for more, contact support at support@sandboxplease.com. See the mobile devices guide.",
                     "minItems": 1,
                     "maxItems": 10,
                     "type": "array",
@@ -408,7 +408,7 @@
             }
           },
           "402": {
-            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day from one network) does not cover this request; the body carries upgrade_url and free_seconds_left.\ninsufficient_credits: The balance cannot cover 10 minutes of the cheapest matching sandbox.\nkey_limit_reached: This key used up its credit limit for the period, or its daily cap.",
+            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day and 6 a week from one network, one a day for a guest's network or client) does not cover this request; the body carries upgrade_url and free_seconds_left.\ninsufficient_credits: The balance cannot cover 10 minutes of the cheapest matching sandbox.\nkey_limit_reached: This key used up its credit limit for the period, or its daily cap.",
             "content": {
               "application/json": {
                 "schema": {
@@ -418,7 +418,7 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nnew_account_limit: Accounts younger than 7 days run at most 3 sandboxes, 1 hour each, and top up at most $1,000 a day.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nnew_account_limit: Accounts younger than 7 days run at most 3 sandboxes, 1 hour each, and top up at most $1,000 a day.\nguest_unavailable: A guest key (no account) cannot be given out or cannot do this. Guest keys: 1 free try a day and 3 a week per network (an IPv4 /24 or an IPv6 /64) and per client name and hostname, 20, then one more every 72 minutes from an IPv4 /24 or IPv6 /48, and 200 a day across everyone. Guests get no public port URLs.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
@@ -446,7 +446,7 @@
             }
           },
           "409": {
-            "description": "byok_key_missing: The sandbox runs on your own provider key, and that key was removed.\nfeature_not_live: The feature is not open yet; your request for access was recorded.",
+            "description": "byok_key_missing: The sandbox runs on your own provider key, and that key was removed.\nfeature_not_live: The feature is not open yet; your request for access was recorded.\nsnapshot_limit: The provider keeps no more snapshots on the account the sandbox runs on right now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1735,7 +1735,7 @@
             }
           },
           "402": {
-            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day from one network) does not cover this request; the body carries upgrade_url and free_seconds_left.",
+            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day and 6 a week from one network, one a day for a guest's network or client) does not cover this request; the body carries upgrade_url and free_seconds_left.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2037,7 +2037,7 @@
             }
           },
           "402": {
-            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day from one network) does not cover this request; the body carries upgrade_url and free_seconds_left.",
+            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day and 6 a week from one network, one a day for a guest's network or client) does not cover this request; the body carries upgrade_url and free_seconds_left.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2075,7 +2075,7 @@
             }
           },
           "409": {
-            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.",
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.\nsandbox_paused: The sandbox is paused: exec, files and ports wait until it is resumed.\nbyok_key_missing: The sandbox runs on your own provider key, and that key was removed.\nsnapshot_limit: The provider keeps no more snapshots on the account the sandbox runs on right now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2330,7 +2330,7 @@
       "delete": {
         "operationId": "deleteSnapshot",
         "summary": "Delete a snapshot",
-        "description": "Deletes the snapshot on its provider. Sandboxes started from it keep running.",
+        "description": "Deletes the snapshot on its provider. Sandboxes started from it keep running. When the provider does not confirm in time, it answers 202 with status \"deleting\" and the delete finishes in the background.",
         "tags": [
           "Sandboxes"
         ],
@@ -2358,6 +2358,16 @@
         "responses": {
           "200": {
             "description": "The deleted snapshot with its storage cost.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The provider has not confirmed the delete yet: the snapshot is `deleting`, finished in the background.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2431,16 +2441,6 @@
               },
               "X-RateLimit-Reset": {
                 "$ref": "#/components/headers/X-RateLimit-Reset"
-              }
-            }
-          },
-          "502": {
-            "description": "provider_error: The provider failed the call, or every candidate failed at create.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
               }
             }
           }
@@ -2655,7 +2655,7 @@
       "get": {
         "operationId": "readFile",
         "summary": "Read a file or list a directory",
-        "description": "Returns the raw bytes of the file at path. Add &list to list the directory instead. A path that does not exist in the sandbox answers 404 not_found.",
+        "description": "Returns the raw bytes of the file at path. Add &list to list the directory instead. A path that does not exist in the sandbox answers 404 not_found; a directory read without &list answers 400 is_a_directory. A file is at most 100 MiB; providers that serve raw bytes (E2B, E2B-compatible ones and Boat) stream it, the others are read whole, and a pod busy with such reads answers 429 rate_limited with retry-after.",
         "tags": [
           "Commands and files"
         ],
@@ -2718,7 +2718,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: The request body or query does not match the endpoint.",
+            "description": "invalid_request: The request body or query does not match the endpoint.\nis_a_directory: The path is a directory, and a file was asked for.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2820,7 +2820,7 @@
       "put": {
         "operationId": "writeFile",
         "summary": "Write a file",
-        "description": "Writes the raw request body to path, creating parent directories. The body is at most 100 MiB on every provider; a provider's own limit can be lower (max_upload_mb in the catalog). For a larger file, download it inside the sandbox with exec (curl -fsSL -o /tmp/data.bin <url>), or upload it in parts and join them with exec (cat /tmp/part.* > /tmp/data.bin).",
+        "description": "Writes the raw request body to path, creating parent directories. A path that is a directory answers 400 is_a_directory. The body is at most 100 MiB, streamed to providers that take raw bytes (E2B, E2B-compatible ones and Boat) and 32 MiB on the others; a provider's own limit can be lower (max_upload_mb in the catalog, in MiB). A body over either limit answers 413 file_too_large, which names the limit. For a larger file, download it inside the sandbox with exec (curl -fsSL -o /tmp/data.bin <url>), or upload it in parts and join them with exec (cat /tmp/part.* > /tmp/data.bin).",
         "tags": [
           "Commands and files"
         ],
@@ -2877,7 +2877,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: The request body or query does not match the endpoint.",
+            "description": "invalid_request: The request body or query does not match the endpoint.\nis_a_directory: The path is a directory, and a file was asked for.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2934,6 +2934,16 @@
               }
             }
           },
+          "413": {
+            "description": "file_too_large: The file is larger than the sandbox's provider, or SandboxPlease, takes in one upload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "rate_limited: Too many requests from this key or IP.",
             "content": {
@@ -2971,6 +2981,174 @@
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/result": {
+      "put": {
+        "operationId": "sandboxResult",
+        "summary": "Report what a run did",
+        "description": "Saves what the agent says its run in this sandbox did, shown to the sandbox's own workspace next to the run. Every field is optional and a new call replaces the last one. Works while the sandbox lives and for an hour after it ended.",
+        "tags": [
+          "Commands and files"
+        ],
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth2": [
+              "sandboxes:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The sandbox id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "project": {
+                    "description": "The project that ran, up to 60 characters.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "passed": {
+                    "description": "Tests that passed.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "failed": {
+                    "description": "Tests that failed.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "failing": {
+                    "description": "One failing test or test file, up to 120 characters.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: No API key was sent.\ninvalid_key: The API key is unknown, revoked or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "On insufficient_scope (RFC 6750): Bearer error=\"insufficient_scope\", scope=\"<the scope the call needs>\".",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "sandbox_ended: The sandbox was killed, expired, went idle, ran out of credits or its provider lost it: details.end_reason says which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
               }
             }
           }
@@ -3047,7 +3225,7 @@
             }
           },
           "403": {
-            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\ninsufficient_scope: This key was not granted the scope this call needs.",
+            "description": "account_suspended: The account is suspended: its sandboxes were stopped and its keys refused.\ninvite_required: Sign-ups need an invite code right now and this account has not redeemed one.\nkey_disabled: The key's kill switch is on: its calls are refused and its sandboxes were stopped.\npolicy_violation: The key's policy does not allow this call; details.rule names the rule.\nguest_unavailable: A guest key (no account) cannot be given out or cannot do this. Guest keys: 1 free try a day and 3 a week per network (an IPv4 /24 or an IPv6 /64) and per client name and hostname, 20, then one more every 72 minutes from an IPv4 /24 or IPv6 /48, and 200 a day across everyone. Guests get no public port URLs.\ninsufficient_scope: This key was not granted the scope this call needs.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3221,7 +3399,7 @@
             }
           },
           "402": {
-            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day from one network) does not cover this request; the body carries upgrade_url and free_seconds_left.",
+            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day and 6 a week from one network, one a day for a guest's network or client) does not cover this request; the body carries upgrade_url and free_seconds_left.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5094,7 +5272,7 @@
             }
           },
           "402": {
-            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day from one network) does not cover this request; the body carries upgrade_url and free_seconds_left.\ninsufficient_credits: The balance cannot cover 10 minutes of the cheapest matching sandbox.",
+            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day and 6 a week from one network, one a day for a guest's network or client) does not cover this request; the body carries upgrade_url and free_seconds_left.\ninsufficient_credits: The balance cannot cover 10 minutes of the cheapest matching sandbox.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5853,7 +6031,7 @@
       "get": {
         "operationId": "getKey",
         "summary": "Get the key's balance and limit",
-        "description": "The account balance and what is left of this key's credit limit in its current period. Check it before a long job.",
+        "description": "The account balance and what is left of this key's credit limit in its current period. Check it before a long job. A new account with no card and no credits also gets `free_try`: `available: true` means a create with no size and no provider runs free now, even at a $0 balance.",
         "tags": [
           "Keys and login"
         ],
@@ -5968,7 +6146,7 @@
                     "maxLength": 255
                   },
                   "attribution": {
-                    "description": "Optional utm_source, utm_medium, utm_campaign, utm_content, utm_term and the Reddit and Google ad click ids rdt_cid and gclid from the agents.md URL, copied onto verification_url and not stored.",
+                    "description": "Optional utm_source, utm_medium, utm_campaign, utm_content, utm_term and the ad click ids rdt_cid, gclid and twclid from the agents.md URL, copied onto verification_url and not stored.",
                     "type": "object",
                     "properties": {
                       "utm_source": {
@@ -5998,8 +6176,26 @@
                       "gclid": {
                         "type": "string",
                         "maxLength": 200
+                      },
+                      "twclid": {
+                        "type": "string",
+                        "maxLength": 500
                       }
                     }
+                  },
+                  "flow": {
+                    "description": "\"open\" when the device opens verification_url in the person's browser itself, as sp login --open does.",
+                    "type": "string",
+                    "enum": [
+                      "open"
+                    ]
+                  },
+                  "start": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "guest"
+                    ]
                   }
                 }
               }
@@ -6019,6 +6215,80 @@
           },
           "400": {
             "description": "invalid_request: The request body or query does not match the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/device/{code}": {
+      "get": {
+        "operationId": "deviceLookup",
+        "summary": "See who asks for a device login",
+        "description": "What the approval page shows before the person signs in: who asks and from which machine, for a code that still waits for approval (an MCP client's code without its names). Any other code answers not_found. No key needed.",
+        "tags": [
+          "Keys and login"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "description": "The user_code.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Who asks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceAsk"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6123,6 +6393,187 @@
           },
           "429": {
             "description": "slow_down: The device code was polled faster than its interval.\nrate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/guest": {
+      "post": {
+        "operationId": "guestKey",
+        "summary": "Get a guest key",
+        "description": "A key without an account, to run a first sandbox at once: the free try only (300 seconds in total, one small sandbox at a time), for 1 day. Its sandboxes reach package registries only (registry.npmjs.org, registry.yarnpkg.com, repo.yarnpkg.com, nodejs.org, pypi.org, files.pythonhosted.org, index.crates.io, static.crates.io, proxy.golang.org, sum.golang.org, rubygems.org, index.rubygems.org) and have no public port URL. Give the person message once the run is done: whoever opens keep_url and signs in keeps the key, its sandboxes and what is left of the free try in their account, and the key stays the same. Nobody does: it stops working at expires_at and is deleted. Guest keys: 1 free try a day and 3 a week per network (an IPv4 /24 or an IPv6 /64) and per client name and hostname, 20, then one more every 72 minutes from an IPv4 /24 or IPv6 /48, and 200 a day across everyone; past the network or client cap, upgrade_required (402: sign in to start your own free try), past the others, guest_unavailable. No key needed.",
+        "tags": [
+          "Keys and login"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_name": {
+                    "description": "Who asks, shown to the person.",
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "hostname": {
+                    "description": "The machine it runs on, shown to the person.",
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 255
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The guest key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: The request body or query does not match the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "upgrade_required: The free try (no card: 5 minutes in total, size small, at most 3 new free tries a day and 6 a week from one network, one a day for a guest's network or client) does not cover this request; the body carries upgrade_url and free_seconds_left.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "guest_unavailable: A guest key (no account) cannot be given out or cannot do this. Guest keys: 1 free try a day and 3 a week per network (an IPv4 /24 or an IPv6 /64) and per client name and hostname, 20, then one more every 72 minutes from an IPv4 /24 or IPv6 /48, and 200 a day across everyone. Guests get no public port URLs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/keep/{token}": {
+      "get": {
+        "operationId": "guestKeep",
+        "summary": "See a guest's run",
+        "description": "What the page behind a guest's keep_url shows while the run can still be kept (open): the run, and message, what to tell the person, with the time really left. Once kept (kept) or not kept in time (expired) it answers the status only: the person who kept it reads the run signed in. The link is the permission: it never gives the key. No key needed.",
+        "tags": [
+          "Keys and login"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "description": "The end of keep_url.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The run and whether it can still be kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestKeep"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: Nothing with this id belongs to your account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: Too many requests from this key or IP.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6889,6 +7340,7 @@
           "region",
           "size",
           "base_image_unavailable",
+          "base_image_credits_only",
           "no_credentials",
           "unpriced",
           "byok_only",
@@ -8363,8 +8815,10 @@
             "enum": [
               "ready",
               "expired",
+              "deleting",
               "deleted"
-            ]
+            ],
+            "description": "\"deleting\": its delete was asked and the provider has not confirmed it yet; it is already gone for you."
           },
           "created_at": {
             "type": "string",
@@ -8756,6 +9210,50 @@
                 "account:read"
               ]
             }
+          },
+          "free_try": {
+            "description": "Present only on an account on the free try: no card, no credits, no provider key of its own.",
+            "type": "object",
+            "properties": {
+              "seconds_left": {
+                "type": "integer",
+                "description": "Seconds of free try left in total; 0 once used up or used in another account."
+              },
+              "size": {
+                "type": "string",
+                "description": "The one size the free try runs."
+              },
+              "running": {
+                "description": "The free try sandbox that runs now, or null.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "available": {
+                "type": "boolean",
+                "description": "A create with no size and no provider runs free right now: go ahead, even at a $0 balance."
+              },
+              "blocked": {
+                "description": "Why the free try cannot start a sandbox, or null.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hint": {
+                "type": "string",
+                "description": "The next step, in one sentence for an agent."
+              }
+            },
+            "required": [
+              "seconds_left",
+              "size",
+              "running",
+              "available",
+              "blocked",
+              "hint"
+            ]
           }
         },
         "required": [
@@ -8767,7 +9265,7 @@
           "limit_reset",
           "scopes"
         ],
-        "description": "This key's account balance, what is left of its credit limit, and the OAuth scopes it carries (every scope for a key from the dashboard or sp login). Limits are null when the key has none."
+        "description": "This key's account balance, what is left of its credit limit, the OAuth scopes it carries (every scope for a key from the dashboard or sp login), and the free try of a new account. Limits are null when the key has none."
       },
       "CatalogBuilder": {
         "type": "object",
@@ -9485,6 +9983,13 @@
             },
             "description": "The generic sizes (small, standard, large) this size serves."
           },
+          "provider_name": {
+            "description": "The provider's own name of the size this one runs on, e.g. small for standard on Boat; null when it has none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "byok_only": {
             "type": "boolean"
           }
@@ -9496,6 +10001,7 @@
           "price_per_hour",
           "verified",
           "generic",
+          "provider_name",
           "byok_only"
         ]
       },
@@ -10078,7 +10584,7 @@
             ]
           },
           "price_per_minute": {
-            "description": "USD per started minute while attached, billed on credits even on your own provider key; null until priced.",
+            "description": "USD per started minute while attached, billed on credits; null until priced.",
             "type": [
               "number",
               "null"
@@ -10106,6 +10612,14 @@
           "device_stream_live": {
             "type": "boolean",
             "description": "Whether the real-time device stream is open; while false its calls answer feature_not_live."
+          },
+          "onboarding_test_live": {
+            "type": "boolean",
+            "description": "Whether the website offers agents their own start (/go.md)."
+          },
+          "guest_try_live": {
+            "type": "boolean",
+            "description": "Whether an agent can get a guest key, without an account; while false it answers guest_unavailable."
           },
           "devices": {
             "type": "array",
@@ -10171,6 +10685,8 @@
           "devices_live",
           "live_view_live",
           "device_stream_live",
+          "onboarding_test_live",
+          "guest_try_live",
           "devices",
           "builds_live",
           "builders",
@@ -11677,6 +12193,284 @@
           "limit_reset"
         ]
       },
+      "DeviceAsk": {
+        "type": "object",
+        "properties": {
+          "user_code": {
+            "type": "string"
+          },
+          "client_name": {
+            "type": "string",
+            "description": "What the device says it is."
+          },
+          "hostname": {
+            "type": "string",
+            "description": "What the device says its machine is called."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "ISO 8601 timestamp."
+          },
+          "flow": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "open"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "open when the device opened the approval page itself."
+          }
+        },
+        "required": [
+          "user_code",
+          "client_name",
+          "hostname",
+          "expires_at",
+          "flow"
+        ]
+      },
+      "GuestKey": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "An API key without an account behind it. Shown once."
+          },
+          "keep_url": {
+            "type": "string",
+            "description": "Where a person signs in to keep the key and what it ran."
+          },
+          "message": {
+            "type": "string",
+            "description": "What to tell the person after the run, word for word, in a chat message."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "When the key stops working, unless a person kept it."
+          },
+          "free_seconds": {
+            "type": "integer",
+            "description": "Seconds of sandbox the key can run in total."
+          }
+        },
+        "required": [
+          "key",
+          "keep_url",
+          "message",
+          "expires_at",
+          "free_seconds"
+        ]
+      },
+      "RunResult": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "failing": {
+            "type": "string"
+          }
+        },
+        "description": "What the agent says its run did."
+      },
+      "FirstRun": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "starting",
+              "running",
+              "done"
+            ],
+            "description": "done once the sandbox ended or the agent reported a result."
+          },
+          "sandbox_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cold_start_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seconds": {
+            "type": "integer",
+            "description": "Seconds it ran, its boot included on the free try."
+          },
+          "list_cost_micro": {
+            "type": "integer",
+            "description": "What it costs at the provider's list price, in micro-dollars."
+          },
+          "cost_micro": {
+            "type": "integer",
+            "description": "What it was charged, in micro-dollars: 0 on the free try."
+          },
+          "free_seconds_left": {
+            "type": "integer"
+          },
+          "project": {
+            "description": "As the agent reported it, like passed, failed and failing.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failing": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "sandbox_id",
+          "provider",
+          "provider_name",
+          "cold_start_ms",
+          "seconds",
+          "list_cost_micro",
+          "cost_micro",
+          "free_seconds_left",
+          "project",
+          "passed",
+          "failed",
+          "failing",
+          "started_at"
+        ]
+      },
+      "GuestKeep": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "open"
+              },
+              "message": {
+                "type": "string",
+                "description": "What to tell the person, with the time really left."
+              },
+              "client_name": {
+                "type": "string"
+              },
+              "hostname": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "ISO 8601 timestamp."
+              },
+              "run": {
+                "$ref": "#/components/schemas/FirstRun"
+              }
+            },
+            "required": [
+              "status",
+              "message",
+              "client_name",
+              "hostname",
+              "created_at",
+              "expires_at",
+              "run"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "kept",
+                  "expired"
+                ],
+                "description": "kept: only the person who kept it sees the run, signed in. expired: not kept in time, or suspended."
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        ]
+      },
       "Error": {
         "type": "object",
         "properties": {
@@ -11694,12 +12488,17 @@
                   "template_price_unknown",
                   "provider_option_conflict",
                   "unsupported",
+                  "is_a_directory",
+                  "file_too_large",
                   "payment_method_required",
                   "unauthorized",
                   "invalid_key",
                   "invalid_session",
                   "insufficient_credits",
                   "upgrade_required",
+                  "guest_unavailable",
+                  "already_kept",
+                  "keep_expired",
                   "key_limit_reached",
                   "policy_violation",
                   "policy_limit_reached",
@@ -11723,6 +12522,7 @@
                   "snapshot_not_found",
                   "snapshot_expired",
                   "too_many_snapshots",
+                  "snapshot_limit",
                   "sandbox_paused",
                   "too_many_devices",
                   "device_limit_reached",

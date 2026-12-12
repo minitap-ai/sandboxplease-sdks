@@ -218,7 +218,7 @@ export interface CapabilityRequirements {
   volume_max_gb?: number;
   /** Secret store: Secrets kept at the provider and injected into a sandbox when it starts. */
   secret_store?: true;
-  /** Max file upload: The largest single file the provider's file API takes. Minimum, in mb. */
+  /** Max file upload: The largest single file the provider's file API takes, in MiB. Minimum, in mb. */
   max_upload_mb?: number;
   /** Git helpers: SDK or API calls to clone, commit and push with credentials. */
   git_helpers?: true;
