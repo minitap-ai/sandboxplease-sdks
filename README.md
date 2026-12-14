@@ -1,3 +1,5 @@
+# SandboxPlease: one API for every AI agent sandbox provider
+
 <p align="center">
   <a href="https://sandboxplease.com">
     <picture>
@@ -9,7 +11,7 @@
 
 <p align="center">
   <b>TypeScript and Python SDKs for SandboxPlease.</b><br>
-  One API key, every agent sandbox provider. Pay exactly the provider's list price. No markup, no fees.
+  One API key for E2B, Daytona, Modal, Vercel Sandbox and more: create a sandbox, run commands, move files, kill it, with routing and fallbacks across providers.
 </p>
 
 <p align="center">
@@ -28,10 +30,11 @@
 
 ---
 
+SandboxPlease is a sandbox router for AI agents. Your agent calls one API (REST, MCP or these SDKs) and SandboxPlease starts the sandbox on the provider you pin, or on the first one in your fallback order that can serve the request. Full provider list: https://sandboxplease.com/sandboxes
+
 ## Install
 
-Once the first release is listed on [GitHub Releases](https://github.com/minitap-ai/sandboxplease-sdks/releases),
-install the SDK from npm or PyPI using the commands below. To build from source, see [Contributing](CONTRIBUTING.md).
+Install the SDK from npm or PyPI: To build from source, see [Contributing](CONTRIBUTING.md).
 Running the quickstart requires SandboxPlease API access and a provider enabled through credits or your own provider key.
 
 ```bash
