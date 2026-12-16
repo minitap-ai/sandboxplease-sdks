@@ -79,6 +79,9 @@ The sandbox starts on the best provider for the job and is killed when the block
 Both SDKs cover the same API: create with routing and fallbacks, exec with streaming, files, ports, live view, pause and
 resume, snapshots and parallel copies, provider options, the catalog, and errors that say what to do next.
 
+The Python package also ships a native sandbox client for the OpenAI Agents SDK, installed with
+`pip install 'sandboxplease[openai-agents]'`. See the [Python README](python/README.md#openai-agents-sdk).
+
 ## Contributing
 
 Issues and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md). Security reports go to

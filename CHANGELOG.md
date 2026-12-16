@@ -6,6 +6,10 @@ the new version.
 
 ## Unreleased
 
+- Python: OpenAI Agents SDK sandbox client in `sandboxplease.openai_agents`
+  (`SandboxPleaseSandboxClient`, `SandboxPleaseSandboxClientOptions`). Install with
+  `pip install 'sandboxplease[openai-agents]'`. `provider` is optional: when it is empty the router picks the
+  provider. The example `examples/openai_agents_sandbox_runner.py` runs the same agent on E2B and on Daytona.
 - Sandbox create waits up to 120 s by default (was 60 s), above the API's 100 s create budget, so a create that
   falls back to another provider no longer times out on the client. Other calls keep 60 s.
 
