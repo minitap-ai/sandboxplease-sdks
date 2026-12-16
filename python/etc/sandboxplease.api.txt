@@ -975,24 +975,24 @@ SandboxPleaseSandboxClientOptions.exposed_ports: tuple[int, ...]
 SandboxPleaseSandboxClientOptions.idle_timeout: int | None
 SandboxPleaseSandboxClientOptions.ignore: list[str] | None
 SandboxPleaseSandboxClientOptions.model_config
-SandboxPleaseSandboxClientOptions.network: NetworkPolicy | None
+SandboxPleaseSandboxClientOptions.network: str | dict[str, list[str]] | None
 SandboxPleaseSandboxClientOptions.only: list[str] | None
 SandboxPleaseSandboxClientOptions.order: list[str] | None
 SandboxPleaseSandboxClientOptions.provider: str | None
 SandboxPleaseSandboxClientOptions.region: Region | None
 SandboxPleaseSandboxClientOptions.require: list[str] | dict[str, Any] | None
-SandboxPleaseSandboxClientOptions.size: str | CustomSize | None
+SandboxPleaseSandboxClientOptions.size: str | dict[str, float] | None
 SandboxPleaseSandboxClientOptions.sort: Literal['price', 'latency'] | None
 SandboxPleaseSandboxClientOptions.template: str | None
 SandboxPleaseSandboxClientOptions.timeout: int | None
 SandboxPleaseSandboxClientOptions.type: Literal['sandboxplease']
 class SandboxPleaseSandboxSessionState(SandboxSessionState)
 SandboxPleaseSandboxSessionState.idle_timeout: int | None
-SandboxPleaseSandboxSessionState.network: NetworkPolicy | None
-SandboxPleaseSandboxSessionState.provider_preferences: ProviderPreferences | None
+SandboxPleaseSandboxSessionState.network: str | dict[str, list[str]] | None
+SandboxPleaseSandboxSessionState.provider_preferences: dict[str, Any] | None
 SandboxPleaseSandboxSessionState.sandbox: str
 SandboxPleaseSandboxSessionState.sandbox_id: str
-SandboxPleaseSandboxSessionState.size: str | CustomSize | None
+SandboxPleaseSandboxSessionState.size: str | dict[str, float] | None
 SandboxPleaseSandboxSessionState.template: str | None
 SandboxPleaseSandboxSessionState.timeout: int | None
 SandboxPleaseSandboxSessionState.type: Literal['sandboxplease']

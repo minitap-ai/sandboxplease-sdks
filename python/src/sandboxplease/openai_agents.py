@@ -103,11 +103,11 @@ class SandboxPleaseSandboxClientOptions(BaseSandboxClientOptions):
 
     type: Literal["sandboxplease"] = "sandboxplease"  # pyright: ignore[reportIncompatibleVariableOverride]
     provider: str | None = None
-    size: str | CustomSize | None = None
+    size: str | dict[str, float] | None = None
     timeout: int | None = Field(default=None, gt=0)
     idle_timeout: int | None = Field(default=None, gt=0)
     template: str | None = None
-    network: NetworkPolicy | None = None
+    network: str | dict[str, list[str]] | None = None
     order: list[str] | None = None
     only: list[str] | None = None
     ignore: list[str] | None = None
@@ -212,12 +212,12 @@ class SandboxPleaseSandboxSessionState(SandboxSessionState):
     type: Literal["sandboxplease"] = "sandboxplease"  # pyright: ignore[reportIncompatibleVariableOverride]
     sandbox_id: str
     sandbox: str = "auto"
-    size: str | CustomSize | None = None
+    size: str | dict[str, float] | None = None
     timeout: int | None = None
     idle_timeout: int | None = None
     template: str | None = None
-    network: NetworkPolicy | None = None
-    provider_preferences: ProviderPreferences | None = None
+    network: str | dict[str, list[str]] | None = None
+    provider_preferences: dict[str, Any] | None = None
 
 
 class _Session(BaseSandboxSession):
@@ -561,7 +561,7 @@ class SandboxPleaseSandboxClient(BaseSandboxClient[SandboxPleaseSandboxClientOpt
             idle_timeout=resolved.idle_timeout,
             template=resolved.template,
             network=resolved.network,
-            provider_preferences=_preferences(resolved),
+            provider_preferences=cast(dict[str, Any] | None, _preferences(resolved)),
         )
         try:
             inner = _Session(state=state, api=self._api, sandbox=sandbox)
@@ -594,12 +594,12 @@ class SandboxPleaseSandboxClient(BaseSandboxClient[SandboxPleaseSandboxClientOpt
     async def _open(self, options: SandboxPleaseSandboxClientOptions) -> AsyncSandbox:
         created = await self._api.sandboxes.create(
             options.provider or "auto",
-            size=options.size,
+            size=cast(str | CustomSize | None, options.size),
             provider=_preferences(options),
             timeout=options.timeout,
             idle_timeout=options.idle_timeout,
             template=options.template,
-            network=options.network,
+            network=cast(NetworkPolicy | None, options.network),
         )
         if isinstance(created, list):  # pragma: no cover - count is never set
             raise RuntimeError("SandboxPleaseSandboxClient creates one sandbox")
@@ -617,12 +617,12 @@ class SandboxPleaseSandboxClient(BaseSandboxClient[SandboxPleaseSandboxClientOpt
             return current, True
         replacement = await self._api.sandboxes.create(
             state.sandbox,
-            size=state.size,
-            provider=state.provider_preferences,
+            size=cast(str | CustomSize | None, state.size),
+            provider=cast(ProviderPreferences | None, state.provider_preferences),
             timeout=state.timeout,
             idle_timeout=state.idle_timeout,
             template=state.template,
-            network=state.network,
+            network=cast(NetworkPolicy | None, state.network),
         )
         if isinstance(replacement, list):  # pragma: no cover - count is never set
             raise RuntimeError("SandboxPleaseSandboxClient creates one sandbox")
