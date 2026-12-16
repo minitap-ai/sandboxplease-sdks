@@ -25,6 +25,9 @@ classifiers = [
 ]
 dependencies = ["httpx>=0.27", "typing-extensions>=4.7"]
 
+[project.optional-dependencies]
+openai-agents = ["openai-agents>=0.27"]
+
 [project.urls]
 Homepage = "https://sandboxplease.com"
 Documentation = "https://sandboxplease.com/docs"
@@ -36,6 +39,7 @@ Changelog = "https://github.com/minitap-ai/sandboxplease-sdks/blob/main/CHANGELO
 dev = [
     "datamodel-code-generator>=0.92.0",
     "griffe>=2.3.0",
+    "openai-agents>=0.27",
     "pyright>=1.1.400",
     "pytest>=8",
     "ruff>=0.14",

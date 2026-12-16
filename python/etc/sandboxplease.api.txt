@@ -961,3 +961,38 @@ UpcomingSize.price_per_hour: float
 class UsdList(TypedDict)
 UsdList.per_gb_hour: float
 UsdList.per_vcpu_hour: float
+class SandboxPleaseSandboxClient(BaseSandboxClient[SandboxPleaseSandboxClientOptions])
+def SandboxPleaseSandboxClient.__init__(self, api: AsyncSandboxPlease | None = None, *, api_key: str | None = None, base_url: str | None = None, timeout: float = 60.0) -> None
+SandboxPleaseSandboxClient.backend_id
+async def SandboxPleaseSandboxClient.create(self, *, snapshot: SnapshotSpec | SnapshotBase | None = None, manifest: Manifest | None = None, options: SandboxPleaseSandboxClientOptions | None = None) -> SandboxSession
+async def SandboxPleaseSandboxClient.delete(self, session: SandboxSession) -> SandboxSession
+def SandboxPleaseSandboxClient.deserialize_session_state(self, payload: dict[str, object]) -> SandboxSessionState
+async def SandboxPleaseSandboxClient.resume(self, state: SandboxSessionState) -> SandboxSession
+SandboxPleaseSandboxClient.supports_default_options
+class SandboxPleaseSandboxClientOptions(BaseSandboxClientOptions)
+SandboxPleaseSandboxClientOptions.allow_fallbacks: bool | None
+SandboxPleaseSandboxClientOptions.exposed_ports: tuple[int, ...]
+SandboxPleaseSandboxClientOptions.idle_timeout: int | None
+SandboxPleaseSandboxClientOptions.ignore: list[str] | None
+SandboxPleaseSandboxClientOptions.model_config
+SandboxPleaseSandboxClientOptions.network: NetworkPolicy | None
+SandboxPleaseSandboxClientOptions.only: list[str] | None
+SandboxPleaseSandboxClientOptions.order: list[str] | None
+SandboxPleaseSandboxClientOptions.provider: str | None
+SandboxPleaseSandboxClientOptions.region: Region | None
+SandboxPleaseSandboxClientOptions.require: list[str] | dict[str, Any] | None
+SandboxPleaseSandboxClientOptions.size: str | CustomSize | None
+SandboxPleaseSandboxClientOptions.sort: Literal['price', 'latency'] | None
+SandboxPleaseSandboxClientOptions.template: str | None
+SandboxPleaseSandboxClientOptions.timeout: int | None
+SandboxPleaseSandboxClientOptions.type: Literal['sandboxplease']
+class SandboxPleaseSandboxSessionState(SandboxSessionState)
+SandboxPleaseSandboxSessionState.idle_timeout: int | None
+SandboxPleaseSandboxSessionState.network: NetworkPolicy | None
+SandboxPleaseSandboxSessionState.provider_preferences: ProviderPreferences | None
+SandboxPleaseSandboxSessionState.sandbox: str
+SandboxPleaseSandboxSessionState.sandbox_id: str
+SandboxPleaseSandboxSessionState.size: str | CustomSize | None
+SandboxPleaseSandboxSessionState.template: str | None
+SandboxPleaseSandboxSessionState.timeout: int | None
+SandboxPleaseSandboxSessionState.type: Literal['sandboxplease']

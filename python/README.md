@@ -26,6 +26,38 @@ The sandbox is killed when the `with` block exits.
 
 The quickstart requires SandboxPlease API access and an enabled provider.
 
+## OpenAI Agents SDK
+
+`sandboxplease[openai-agents]` is a sandbox client for the [OpenAI Agents SDK](https://github.com/openai/openai-agents-python). The agent, manifest and shell capability stay the same when the provider changes. Leave `provider` empty and the router picks one.
+
+```bash
+pip install 'sandboxplease[openai-agents]'
+```
+
+```python
+from agents.run import RunConfig
+from agents.sandbox import Manifest, SandboxAgent, SandboxRunConfig
+from agents.sandbox.capabilities import Shell
+from agents.sandbox.entries import File
+
+from sandboxplease.openai_agents import SandboxPleaseSandboxClient, SandboxPleaseSandboxClientOptions
+
+agent = SandboxAgent(
+    name="Sandbox assistant",
+    instructions="Use the shell to inspect the workspace, then answer.",
+    default_manifest=Manifest(entries={"README.md": File(content=b"Hello\n")}),
+    capabilities=[Shell()],
+)
+run_config = RunConfig(
+    sandbox=SandboxRunConfig(
+        client=SandboxPleaseSandboxClient(),
+        options=SandboxPleaseSandboxClientOptions(provider="e2b"),
+    ),
+)
+```
+
+`SandboxPleaseSandboxClient()` reads `SANDBOXPLEASE_API_KEY`. Options also take `size`, `timeout`, `idle_timeout`, `template`, `network`, `exposed_ports`, and the router fields `order`, `only`, `ignore`, `require`, `sort`, `region` and `allow_fallbacks`. Unknown fields are rejected before a sandbox is created. A full run of the same agent on E2B and then Daytona is `examples/openai_agents_sandbox_runner.py`.
+
 ## Pick by capability
 
 `require` keeps only the providers that have every capability, by name or by value
