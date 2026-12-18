@@ -8,8 +8,8 @@
 </p>
 
 <p align="center">
-  <b>TypeScript and Python SDKs for SandboxPlease.</b><br>
-  One API key, every agent sandbox provider. Pay exactly the provider's list price. No markup, no fees.
+  <b>One API for every agent sandbox provider.</b><br>
+  Python and TypeScript SDKs for SandboxPlease: create a sandbox on E2B, Daytona, Modal, Vercel Sandbox and more with one key, with routing and fallback across providers.
 </p>
 
 <p align="center">
@@ -27,6 +27,21 @@
 </p>
 
 ---
+
+## What it does
+
+- One key for every provider in the catalog: https://sandboxplease.com/sandboxes
+- Pick a provider, or let [routing](https://sandboxplease.com/docs/routing) pick one, with fallback to another provider when a create fails
+- Same calls everywhere: create, run commands, move files, pause, kill
+- Also as an MCP server (https://api.sandboxplease.com/mcp) and the sp CLI
+
+## Compare providers
+
+- [Compare providers](https://sandboxplease.com/compare)
+- [E2B alternatives](https://sandboxplease.com/sandboxes/e2b/alternatives)
+- [Daytona alternatives](https://sandboxplease.com/sandboxes/daytona/alternatives)
+- [Modal alternatives](https://sandboxplease.com/sandboxes/modal/alternatives)
+- [Benchmarks](https://sandboxplease.com/benchmarks)
 
 ## Install
 
