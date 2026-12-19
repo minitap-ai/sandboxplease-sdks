@@ -1,6 +1,6 @@
 {
   "name": "sandboxplease",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "One API key, every agent sandbox provider: create sandboxes on E2B, Daytona, Modal, Vercel and more, with routing and fallbacks. TypeScript client for SandboxPlease.",
   "keywords": [
     "sandbox",
