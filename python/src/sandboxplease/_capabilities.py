@@ -220,7 +220,7 @@ class CapabilityRequirements(TypedDict, total=False):
     secret_store: Literal[True]
     """Secret store: Secrets kept at the provider and injected into a sandbox when it starts."""
     max_upload_mb: float
-    """Max file upload: The largest single file the provider's file API takes. Minimum, in mb."""
+    """Max file upload: The largest single file the provider's file API takes, in MiB. Minimum, in mb."""
     git_helpers: Literal[True]
     """Git helpers: SDK or API calls to clone, commit and push with credentials."""
     internet: Literal["open", "developer", "registries", "none", True]
