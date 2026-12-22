@@ -8,6 +8,8 @@ the new version.
 
 - Sandbox create waits up to 120 s by default (was 60 s), above the API's 100 s create budget, so a create that
   falls back to another provider no longer times out on the client. Other calls keep 60 s.
+- onshore.sh is now called Minitap Machines (https://machines.minitap.ai/); the provider id stays `minisandbox`
+  (`onshore` and `minitap-machines` are accepted as aliases by the API).
 
 ## 0.6.0 (2026-12-08)
 

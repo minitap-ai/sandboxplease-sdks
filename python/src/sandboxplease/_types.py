@@ -59,7 +59,7 @@ class DeviceRequest(_DeviceRequired, total=False):
 
 
 class E2BOptions(TypedDict, total=False):
-    """E2B ``POST /v2/sandboxes`` fields (also onshore.sh)."""
+    """E2B ``POST /v2/sandboxes`` fields (also Minitap Machines)."""
 
     template: str
     autoPause: bool
