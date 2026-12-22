@@ -132,9 +132,10 @@ class Ports:
 
 
 class Builds:
-    """Android and iOS app builds from source in the sandbox, installed on its device. Only onshore.sh sandboxes build
-    apps: a sandbox with devices runs there, or create it with ``sandbox="minisandbox"``. A builder bills per started
-    minute from its first build until 10 minutes without a build; ``list()`` shows its price and cost."""
+    """Android and iOS app builds from source in the sandbox, installed on its device. Only Minitap Machines
+    sandboxes build apps: a sandbox with devices runs there, or create it with ``sandbox="minisandbox"``. A builder
+    bills per started minute from its first build until 10 minutes without a build; ``list()`` shows its price and
+    cost."""
 
     def __init__(self, http: _Http, sandbox_id: str) -> None:
         self._http = http
@@ -513,10 +514,10 @@ class Sandboxes:
         it (a command counts until it ends). ``provider_options`` passes native create fields per
         provider, e.g. ``{"e2b": {"metadata": {"team": "ml"}}}``; only the picked provider's entry is sent.
         ``devices`` attaches cloud mobile devices, e.g. ``[{"kind": "android_phone"}]``, driven from inside the
-        sandbox with onshore.sh's device tool: at most 3 per sandbox (more raises ``InvalidRequestError``) and 10
-        attached at once per workspace (more raises ``DeviceLimitError``); contact support for more. Only
-        onshore.sh sandboxes take devices: the sandbox runs on ``minisandbox``, and naming another provider raises
-        ``InvalidRequestError``. Private beta: raises
+        sandbox with Minitap Machines' device tool: at most 3 per sandbox (more raises ``InvalidRequestError``) and
+        10 attached at once per workspace (more raises ``DeviceLimitError``); contact support for more. Only
+        Minitap Machines sandboxes take devices: the sandbox runs on ``minisandbox``, and naming another provider
+        raises ``InvalidRequestError``. Private beta: raises
         ``FeatureNotLiveError`` until your account is in.
         ``gpu`` attaches GPUs, e.g. ``{"type": "H100", "count": 2}``: the sandbox runs on the cheapest provider
         offering them, billed on credits at its list price per GPU-hour (offers: ``catalog()`` ``gpus``).

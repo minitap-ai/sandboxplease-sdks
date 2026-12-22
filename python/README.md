@@ -158,8 +158,8 @@ Guide: https://sandboxplease.com/docs/live-view
 
 ## Mobile devices
 
-Attach cloud devices to an onshore.sh sandbox (the only provider that takes them). Your agent drives them from inside
-the sandbox with onshore.sh's device tool, documented by onshore.sh. Kinds: `android_phone`, `android_tablet`, `ios_simulator` (an iPhone), `ipad`, `apple_watch` and
+Attach cloud devices to a Minitap Machines sandbox (the only provider that takes them). Your agent drives them from inside
+the sandbox with Minitap Machines' device tool, documented by Minitap Machines. Kinds: `android_phone`, `android_tablet`, `ios_simulator` (an iPhone), `ipad`, `apple_watch` and
 `iphone_duo` (a foldable iPhone). Coming soon: `android_physical`, `android_tv` and `iphone_physical`; asking for one
 raises `FeatureNotLiveError` and records your interest.
 
@@ -217,7 +217,7 @@ print(f"{phone['label']}: ${phone['price_per_minute']}/min")
 
 ## App builds
 
-An onshore.sh sandbox builds an Android or iOS app from a project folder inside it and installs it on the sandbox's
+A Minitap Machines sandbox builds an Android or iOS app from a project folder inside it and installs it on the sandbox's
 device. A sandbox with devices runs there; without devices, create it with `sandbox="minisandbox"`. Other providers
 raise `InvalidRequestError` with code `feature_not_supported`.
 
@@ -239,9 +239,9 @@ pass `replace=True` to cancel the first. `wait()` reads the build every 3 second
 timeout passes, leaving the build running; `sbx.builds.cancel(build_id)` stops it. `AsyncSandboxPlease` has the same
 methods, awaited.
 
-The first build of a platform starts a builder, billed per started minute on credits at onshore.sh's list price, a
+The first build of a platform starts a builder, billed per started minute on credits at Minitap Machines' list price, a
 higher price in a minute where a build ran than when idle, until 10 minutes without a build. `sbx.builds.list()`
-returns the builds and the builders with their `price_per_minute` and `cost`. On your own onshore.sh key, onshore.sh
+returns the builds and the builders with their `price_per_minute` and `cost`. On your own Minitap Machines key, Minitap Machines
 bills the builder to your account and SandboxPlease bills nothing for it. Guide: https://sandboxplease.com/docs/builds
 
 ## Errors

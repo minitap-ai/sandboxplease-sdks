@@ -320,9 +320,9 @@ const ENDED = new Set<Build["status"]>(["succeeded", "failed", "cancelled", "tim
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Android and iOS app builds from source in the sandbox, installed on its device. Only onshore.sh sandboxes build
- * apps: a sandbox with devices runs there, or create it with `sandbox: "minisandbox"`. A builder bills per started minute from its
- * first build until 10 minutes without a build; `list()` shows its price and cost.
+ * Android and iOS app builds from source in the sandbox, installed on its device. Only Minitap Machines sandboxes
+ * build apps: a sandbox with devices runs there, or create it with `sandbox: "minisandbox"`. A builder bills per started
+ * minute from its first build until 10 minutes without a build; `list()` shows its price and cost.
  */
 export class Builds {
   constructor(
