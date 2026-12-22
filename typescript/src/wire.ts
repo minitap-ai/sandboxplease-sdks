@@ -25,6 +25,7 @@ export type FallbackReason =
   | "region"
   | "size"
   | "base_image_unavailable"
+  | "base_image_credits_only"
   | "no_credentials"
   | "unpriced"
   | "byok_only"
@@ -63,7 +64,7 @@ export interface Gpu {
 }
 
 export interface Device {
-  /** Names the device to onshore.sh's device tool inside the sandbox. Absent while the sandbox is paused: the pause released the device and resume boots a new one of the same kind. */
+  /** Names the device to Minitap Machines' device tool inside the sandbox. Absent while the sandbox is paused: the pause released the device and resume boots a new one of the same kind. */
   id?: string;
   kind: DeviceKind;
   model?: string;
@@ -188,7 +189,8 @@ export interface Snapshot {
   billing: "credits" | "byok";
   /** USD billed for its storage, charged once when it is deleted or expires. */
   storage_cost: number;
-  status: "ready" | "expired" | "deleted";
+  /** "deleting": its delete was asked and the provider has not confirmed it yet; it is already gone for you. */
+  status: "ready" | "expired" | "deleting" | "deleted";
   /** ISO 8601 timestamp. */
   created_at: string;
   /** ISO 8601 timestamp. */
@@ -202,7 +204,7 @@ export interface FileEntry {
   type: "file" | "dir";
 }
 
-/** This key's account balance, what is left of its credit limit, and the OAuth scopes it carries (every scope for a key from the dashboard or sp login). Limits are null when the key has none. */
+/** This key's account balance, what is left of its credit limit, the OAuth scopes it carries (every scope for a key from the dashboard or sp login), and the free try of a new account. Limits are null when the key has none. */
 export interface KeyInfo {
   name: string;
   balance_usd: number;
@@ -211,6 +213,21 @@ export interface KeyInfo {
   usage_usd: number;
   limit_reset: string | null;
   scopes: ("sandboxes:read" | "sandboxes:write" | "account:read")[];
+  /** Present only on an account on the free try: no card, no credits, no provider key of its own. */
+  free_try?: {
+    /** Seconds of free try left in total; 0 once used up or used in another account. */
+    seconds_left: number;
+    /** The one size the free try runs. */
+    size: string;
+    /** The free try sandbox that runs now, or null. */
+    running: string | null;
+    /** A create with no size and no provider runs free right now: go ahead, even at a $0 balance. */
+    available: boolean;
+    /** Why the free try cannot start a sandbox, or null. */
+    blocked: string | null;
+    /** The next step, in one sentence for an agent. */
+    hint: string;
+  };
 }
 
 export interface QuoteDeviceBilling {
@@ -500,6 +517,8 @@ export interface CatalogProvider {
     verified: boolean;
     /** The generic sizes (small, standard, large) this size serves. */
     generic: string[];
+    /** The provider's own name of the size this one runs on, e.g. small for standard on Boat; null when it has none. */
+    provider_name: string | null;
     byok_only: boolean;
   }[];
   upcoming_sizes: {
@@ -527,14 +546,14 @@ export interface CatalogDevice {
   label: string;
   os: string;
   availability: "available" | "coming_soon";
-  /** USD per started minute while attached, billed on credits even on your own provider key; null until priced. */
+  /** USD per started minute while attached, billed on credits; null until priced. */
   price_per_minute: number | null;
 }
 
-/** The list price of an onshore.sh app builder of one platform. */
+/** The list price of a Minitap Machines app builder of one platform. */
 export interface CatalogBuilder {
   platform: "android" | "ios";
-  /** Billed on credits only; on your own onshore.sh key onshore.sh bills you. */
+  /** Billed on credits only; on your own Minitap Machines key Minitap Machines bills you. */
   price_per_minute: {
     /** USD per started minute in which a build ran. */
     building: number;
@@ -549,6 +568,10 @@ export interface Catalog {
   live_view_live: boolean;
   /** Whether the real-time device stream is open; while false its calls answer feature_not_live. */
   device_stream_live: boolean;
+  /** Whether the website offers agents their own start (/go.md). */
+  onboarding_test_live: boolean;
+  /** Whether an agent can get a guest key, without an account; while false it answers guest_unavailable. */
+  guest_try_live: boolean;
   devices: CatalogDevice[];
   /** Whether app builds are open; while false, builders is empty. */
   builds_live: boolean;
@@ -607,7 +630,7 @@ export interface Template {
 
 export interface ProviderTemplates {
   id: string;
-  /** Any public container image (e.g. python:3.12) runs there too. */
+  /** Any public container image (e.g. python:3.12) runs there too. A provider that builds a template from the image first takes Docker Hub, GHCR and Quay images only, and runs one only when the create names it (sandbox or provider.only). */
   any_image: boolean;
   /** Whether your own templates are listed: "no_key" means add your provider key in the dashboard. */
   yours: "listed" | "no_key" | "unsupported" | "unavailable";

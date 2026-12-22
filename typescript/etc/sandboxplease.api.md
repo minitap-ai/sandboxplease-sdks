@@ -445,6 +445,7 @@ export interface Catalog {
     devices: CatalogDevice[];
     // (undocumented)
     devices_live: boolean;
+    guest_try_live: boolean;
     live_view_live: boolean;
     long_lifetime_live?: boolean;
     not_supported: {
@@ -454,6 +455,7 @@ export interface Catalog {
         website: string;
         availability: "not_supported";
     }[];
+    onboarding_test_live: boolean;
     // (undocumented)
     providers: CatalogProvider[];
 }
@@ -614,6 +616,7 @@ export interface CatalogProvider {
         price_per_hour: number | null;
         verified: boolean;
         generic: string[];
+        provider_name: string | null;
         byok_only: boolean;
     }[];
     // (undocumented)
@@ -873,7 +876,7 @@ export interface Fallback {
 }
 
 // @public
-export type FallbackReason = "network_policy_unsupported" | "no_internet" | "unsupported_feature" | "region" | "size" | "base_image_unavailable" | "no_credentials" | "unpriced" | "byok_only" | "low_funds" | "unhealthy" | "key_policy" | "private_template" | "template_not_on_provider" | "insufficient_balance" | "ignored" | "plan_limit" | "rate_limited" | "auth_refused" | "no_capacity" | "timeout" | "unreachable" | "provider_error" | "adapter_error" | "unavailable";
+export type FallbackReason = "network_policy_unsupported" | "no_internet" | "unsupported_feature" | "region" | "size" | "base_image_unavailable" | "base_image_credits_only" | "no_credentials" | "unpriced" | "byok_only" | "low_funds" | "unhealthy" | "key_policy" | "private_template" | "template_not_on_provider" | "insufficient_balance" | "ignored" | "plan_limit" | "rate_limited" | "auth_refused" | "no_capacity" | "timeout" | "unreachable" | "provider_error" | "adapter_error" | "unavailable";
 
 // @public
 export type Feature = "pause" | "ports" | "fork" | "snapshot" | "custom_image" | "mobile_devices" | "internet" | "registries";
@@ -956,6 +959,14 @@ export interface KeyInfo {
     balance_usd: number;
     // (undocumented)
     credit_limit_usd: number | null;
+    free_try?: {
+        seconds_left: number;
+        size: string;
+        running: string | null;
+        available: boolean;
+        blocked: string | null;
+        hint: string;
+    };
     // (undocumented)
     limit_remaining_usd: number | null;
     // (undocumented)
@@ -1476,8 +1487,7 @@ export interface Snapshot {
     };
     // (undocumented)
     size_bytes: number | null;
-    // (undocumented)
-    status: "ready" | "expired" | "deleted";
+    status: "ready" | "expired" | "deleting" | "deleted";
     storage_cost: number;
 }
 
@@ -1625,7 +1635,7 @@ export interface VercelOptions extends CommonProviderOptions {
 }
 
 // @public (undocumented)
-export const VERSION = "0.6.1";
+export const VERSION = "0.7.0";
 
 // (No @packageDocumentation comment for this package)
 

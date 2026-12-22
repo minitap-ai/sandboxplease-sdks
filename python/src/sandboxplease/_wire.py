@@ -25,9 +25,40 @@ class KillAllResult(TypedDict):
     pending_ids: list[str]
 
 
+class FreeTry(TypedDict):
+    """
+    Present only on an account on the free try: no card, no credits, no provider key of its own.
+    """
+
+    seconds_left: int
+    """
+    Seconds of free try left in total; 0 once used up or used in another account.
+    """
+    size: str
+    """
+    The one size the free try runs.
+    """
+    running: str | None
+    """
+    The free try sandbox that runs now, or null.
+    """
+    available: bool
+    """
+    A create with no size and no provider runs free right now: go ahead, even at a $0 balance.
+    """
+    blocked: str | None
+    """
+    Why the free try cannot start a sandbox, or null.
+    """
+    hint: str
+    """
+    The next step, in one sentence for an agent.
+    """
+
+
 class KeyInfo(TypedDict):
     """
-    This key's account balance, what is left of its credit limit, and the OAuth scopes it carries (every scope for a key from the dashboard or sp login). Limits are null when the key has none.
+    This key's account balance, what is left of its credit limit, the OAuth scopes it carries (every scope for a key from the dashboard or sp login), and the free try of a new account. Limits are null when the key has none.
     """
 
     name: str
@@ -37,6 +68,10 @@ class KeyInfo(TypedDict):
     usage_usd: float
     limit_reset: str | None
     scopes: list[Literal["sandboxes:read", "sandboxes:write", "account:read"]]
+    free_try: NotRequired[FreeTry]
+    """
+    Present only on an account on the free try: no card, no credits, no provider key of its own.
+    """
 
 
 class NotSupportedItem(TypedDict):
@@ -112,7 +147,7 @@ class QuoteLimit(TypedDict):
 
 class PricePerMinute(TypedDict):
     """
-    Billed on credits only; on your own onshore.sh key onshore.sh bills you.
+    Billed on credits only; on your own Minitap Machines key Minitap Machines bills you.
     """
 
     building: float
@@ -127,13 +162,13 @@ class PricePerMinute(TypedDict):
 
 class CatalogBuilder(TypedDict):
     """
-    The list price of an onshore.sh app builder of one platform.
+    The list price of a Minitap Machines app builder of one platform.
     """
 
     platform: Literal["android", "ios"]
     price_per_minute: PricePerMinute
     """
-    Billed on credits only; on your own onshore.sh key onshore.sh bills you.
+    Billed on credits only; on your own Minitap Machines key Minitap Machines bills you.
     """
 
 
@@ -229,7 +264,7 @@ class ProviderTemplates(TypedDict):
     id: str
     any_image: bool
     """
-    Any public container image (e.g. python:3.12) runs there too.
+    Any public container image (e.g. python:3.12) runs there too. A provider that builds a template from the image first takes Docker Hub, GHCR and Quay images only, and runs one only when the create names it (sandbox or provider.only).
     """
     yours: Literal["listed", "no_key", "unsupported", "unavailable"]
     """
@@ -244,6 +279,7 @@ FallbackReason = Literal[
     "region",
     "size",
     "base_image_unavailable",
+    "base_image_credits_only",
     "no_credentials",
     "unpriced",
     "byok_only",
@@ -459,6 +495,10 @@ class CatalogSize(TypedDict):
     """
     The generic sizes (small, standard, large) this size serves.
     """
+    provider_name: str | None
+    """
+    The provider's own name of the size this one runs on, e.g. small for standard on Boat; null when it has none.
+    """
     byok_only: bool
 
 
@@ -525,7 +565,7 @@ class Attempt(TypedDict):
 class Device(TypedDict):
     id: NotRequired[str]
     """
-    Names the device to onshore.sh's device tool inside the sandbox. Absent while the sandbox is paused: the pause released the device and resume boots a new one of the same kind.
+    Names the device to Minitap Machines' device tool inside the sandbox. Absent while the sandbox is paused: the pause released the device and resume boots a new one of the same kind.
     """
     kind: DeviceKind
     model: NotRequired[str]
@@ -590,7 +630,7 @@ class CatalogDevice(TypedDict):
     availability: Literal["available", "coming_soon"]
     price_per_minute: float | None
     """
-    USD per started minute while attached, billed on credits even on your own provider key; null until priced.
+    USD per started minute while attached, billed on credits; null until priced.
     """
 
 
@@ -873,7 +913,10 @@ class Snapshot(TypedDict):
     """
     USD billed for its storage, charged once when it is deleted or expires.
     """
-    status: Literal["ready", "expired", "deleted"]
+    status: Literal["ready", "expired", "deleting", "deleted"]
+    """
+    "deleting": its delete was asked and the provider has not confirmed it yet; it is already gone for you.
+    """
     created_at: str
     """
     ISO 8601 timestamp.
@@ -894,6 +937,14 @@ class Catalog(TypedDict):
     device_stream_live: bool
     """
     Whether the real-time device stream is open; while false its calls answer feature_not_live.
+    """
+    onboarding_test_live: bool
+    """
+    Whether the website offers agents their own start (/go.md).
+    """
+    guest_try_live: bool
+    """
+    Whether an agent can get a guest key, without an account; while false it answers guest_unavailable.
     """
     devices: list[CatalogDevice]
     builds_live: bool
