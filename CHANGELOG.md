@@ -6,6 +6,7 @@ the new version.
 
 ## Unreleased
 
+- Capability types follow the API catalog: updated values and descriptions.
 - Sandbox create waits up to 120 s by default (was 60 s), above the API's 100 s create budget, so a create that
   falls back to another provider no longer times out on the client. Other calls keep 60 s.
 

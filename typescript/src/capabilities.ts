@@ -153,11 +153,11 @@ export interface CapabilityRequirements {
   pause?: true;
   /** Pause keeps memory: A resumed sandbox gets its running processes and memory back, not only its files. */
   pause_keeps_memory?: true;
-  /** Fork: Copy a running sandbox, memory and processes included, into new sandboxes. */
+  /** Fork with memory: Copy a running sandbox, memory and processes included, into new sandboxes. */
   fork?: true;
   /** Snapshots: Save a running sandbox's filesystem and start new sandboxes from it. */
   snapshot?: true;
-  /** Checkpoint and restore: Roll the same sandbox back to an earlier saved state. */
+  /** Roll back in place: Roll the same sandbox back to an earlier saved state. */
   checkpoint?: true;
   /** Max lifetime: The longest a sandbox may run before the provider stops it. Minimum, in seconds. */
   max_lifetime_s?: number;
@@ -218,7 +218,7 @@ export interface CapabilityRequirements {
   volume_max_gb?: number;
   /** Secret store: Secrets kept at the provider and injected into a sandbox when it starts. */
   secret_store?: true;
-  /** Max file upload: The largest single file the provider's file API takes. Minimum, in mb. */
+  /** Max file upload: The largest single file the provider's file API takes, in MiB. Minimum, in mb. */
   max_upload_mb?: number;
   /** Git helpers: SDK or API calls to clone, commit and push with credentials. */
   git_helpers?: true;
@@ -258,9 +258,9 @@ export interface CapabilityRequirements {
   live_view?: true;
   /** Code interpreter: A Jupyter-style kernel that keeps state between runs and returns rich results. */
   code_interpreter?: true;
-  /** Mobile devices: Attach Android and iOS devices to the sandbox. Only onshore.sh sandboxes take devices. */
+  /** Mobile devices: Attach Android and iOS devices to the sandbox. Only Minitap Machines sandboxes take devices. */
   mobile_devices?: true;
-  /** App builds: Build an Android or iOS app from source in the sandbox and install it on its device. Only onshore.sh sandboxes build apps. */
+  /** App builds: Build an Android or iOS app from source in the sandbox and install it on its device. Only Minitap Machines sandboxes build apps. */
   app_builds?: true;
   /** Isolation: What separates your sandbox from others on the same machine, strongest first. Ranked best first: asking for one accepts it or better. */
   isolation?: "microvm" | "vm" | "gvisor" | "container";

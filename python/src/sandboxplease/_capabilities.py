@@ -154,11 +154,11 @@ class CapabilityRequirements(TypedDict, total=False):
     pause_keeps_memory: Literal[True]
     """Pause keeps memory: A resumed sandbox gets its running processes and memory back, not only its files."""
     fork: Literal[True]
-    """Fork: Copy a running sandbox, memory and processes included, into new sandboxes."""
+    """Fork with memory: Copy a running sandbox, memory and processes included, into new sandboxes."""
     snapshot: Literal[True]
     """Snapshots: Save a running sandbox's filesystem and start new sandboxes from it."""
     checkpoint: Literal[True]
-    """Checkpoint and restore: Roll the same sandbox back to an earlier saved state."""
+    """Roll back in place: Roll the same sandbox back to an earlier saved state."""
     max_lifetime_s: float
     """Max lifetime: The longest a sandbox may run before the provider stops it. Minimum, in seconds."""
     idle_auto_stop: Literal[True]
@@ -220,7 +220,7 @@ class CapabilityRequirements(TypedDict, total=False):
     secret_store: Literal[True]
     """Secret store: Secrets kept at the provider and injected into a sandbox when it starts."""
     max_upload_mb: float
-    """Max file upload: The largest single file the provider's file API takes. Minimum, in mb."""
+    """Max file upload: The largest single file the provider's file API takes, in MiB. Minimum, in mb."""
     git_helpers: Literal[True]
     """Git helpers: SDK or API calls to clone, commit and push with credentials."""
     internet: Literal["open", "developer", "registries", "none", True]
@@ -260,9 +260,9 @@ class CapabilityRequirements(TypedDict, total=False):
     code_interpreter: Literal[True]
     """Code interpreter: A Jupyter-style kernel that keeps state between runs and returns rich results."""
     mobile_devices: Literal[True]
-    """Mobile devices: Attach Android and iOS devices to the sandbox. Only onshore.sh sandboxes take devices."""
+    """Mobile devices: Attach Android and iOS devices to the sandbox. Only Minitap Machines sandboxes take devices."""
     app_builds: Literal[True]
-    """App builds: Build an Android or iOS app from source in the sandbox and install it on its device. Only onshore.sh sandboxes build apps."""
+    """App builds: Build an Android or iOS app from source in the sandbox and install it on its device. Only Minitap Machines sandboxes build apps."""
     isolation: Literal["microvm", "vm", "gvisor", "container"]
     """Isolation: What separates your sandbox from others on the same machine, strongest first. Ranked best first: asking for one accepts it or better."""
     regions: Literal[
