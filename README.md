@@ -9,7 +9,7 @@
 
 <p align="center">
   <b>One API for every agent sandbox provider.</b><br>
-  Python and TypeScript SDKs for SandboxPlease: create a sandbox on E2B, Daytona, Modal, Vercel Sandbox and more with one key, with routing and fallback across providers.
+  Python and TypeScript SDKs for SandboxPlease: create a sandbox on E2B, Daytona, Modal, Vercel Sandbox and more, with routing and fallback across providers.
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 ## What it does
 
-- One key for every provider in the catalog: https://sandboxplease.com/sandboxes
+- One SandboxPlease key and one API for [every provider in the catalog](https://sandboxplease.com/sandboxes). Some providers run only on your own provider key, which you [save once](https://sandboxplease.com/settings/byok)
 - Pick a provider, or let [routing](https://sandboxplease.com/docs/routing) pick one, with fallback to another provider when a create fails
 - Same calls everywhere: create, run commands, move files, pause, kill
 - Also as an MCP server (https://api.sandboxplease.com/mcp) and the sp CLI
@@ -45,8 +45,8 @@
 
 ## Install
 
-Once the first release is listed on [GitHub Releases](https://github.com/minitap-ai/sandboxplease-sdks/releases),
-install the SDK from npm or PyPI using the commands below. To build from source, see [Contributing](CONTRIBUTING.md).
+The SDKs are published on [npm](https://www.npmjs.com/package/sandboxplease) and
+[PyPI](https://pypi.org/project/sandboxplease/). To build from source, see [Contributing](CONTRIBUTING.md).
 Running the quickstart requires SandboxPlease API access and a provider enabled through credits or your own provider key.
 
 ```bash
