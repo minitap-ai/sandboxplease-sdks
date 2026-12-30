@@ -54,7 +54,8 @@ def run_config(provider: str) -> RunConfig:
     return RunConfig(
         sandbox=SandboxRunConfig(
             client=SandboxPleaseSandboxClient(),
-            options=SandboxPleaseSandboxClientOptions(provider=provider),
+            # Without a fallback, the answer printed for a provider really comes from it.
+            options=SandboxPleaseSandboxClientOptions(provider=provider, allow_fallbacks=False),
         ),
         workflow_name="SandboxPlease sandbox example",
     )
